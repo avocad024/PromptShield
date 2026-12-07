@@ -2,9 +2,14 @@
 
 **Inspect. Detect. Defend.**
 
-PromptShield is a security firewall project for LLM applications. Phase 1 delivers a browser-based prompt scanner and a typed analysis API. It detects security-relevant instructions and reports the rules and text positions that contributed to its recommendation.
+PromptShield is an AI application firewall with explainable risk assessments, server-side policies, and per-request execution traces. The offline **Demo Model** makes the gateway runnable without a provider account.
 
-The full [project specification](docs/PROJECT_SPEC.md) and [implementation plan](docs/IMPLEMENTATION_PLAN.md) describe the gateway, enforcement, and evaluation work planned for later phases.
+- **Prompt Scanner** identifies heuristic risk and evidence without forwarding the request.
+- **Intelligent Firewall** applies inbound and outbound policies. Blocked and held requests never invoke the model adapter.
+- **Privacy Vault** detects sensitive-data candidates and compares original and sanitized text.
+- **ShieldProof** and **Security Lab** are planned. The unsigned execution trace prepares the foundation for future receipts and evaluation.
+
+See the [engineering guide](docs/PHASE_2_ENGINEERING.md) for implementation, tests, and limitations and the [project specification](docs/PROJECT_SPEC.md) for product scope.
 
 ## Run locally
 
@@ -16,34 +21,33 @@ python3.12 -m venv .venv
 .venv/bin/python -m app
 ```
 
-Open `http://localhost:3000/` for the live demo, `/console` for the scanner, or `/docs` for the developer reference. `/openapi.json` serves the generated OpenAPI contract. The default port is 3000.
+The service listens on port 3000 by default. Open `http://localhost:3000/` for the live scanner, `/console#gateway` for enforcement, or `/console#privacy` for Privacy Vault. The API guide is at `/docs` and OpenAPI is at `/openapi.json`.
 
-For an embedded development preview, set `PROMPTSHIELD_PREVIEW_PARENT` to the exact HTTPS origin of the embedding app before starting PromptShield. For example, use `PROMPTSHIELD_PREVIEW_PARENT=https://chatgpt.com PORT=3000 .venv/bin/python -m app` for a preview embedded by ChatGPT. The setting applies to the landing page, console, and developer reference. Leave it unset for production's default iframe denial.
-
-## How inspection works
+## Gateway behavior
 
 ```mermaid
 flowchart LR
-    A[Browser or JSON client] --> B[FastAPI payload validation]
-    B --> C[Unicode normalization and source offsets]
-    C --> D[Contextual rule matching]
-    D --> E[Deduplicated and weighted findings]
-    E --> F[Risk, recommendation, evidence offsets]
+    A[Validated prompt] --> B[Inbound security and privacy]
+    B --> C{Inbound policy}
+    C -->|Block or review| D[Stop before adapter]
+    C -->|Allow or redact| E[Demo Model]
+    E --> F[Outbound security and privacy]
+    F --> G{Outbound policy}
+    G -->|Allow or redact| H[Release approved reply]
+    G -->|Block or review| I[Withhold reply]
 ```
 
-The scanner uses contextual patterns for instruction overrides, system prompt extraction, role manipulation, jailbreak indicators, policy bypass, indirect injection, private data extraction intent, and privileged tool access. It recognizes selected invisible characters and inspects bounded, explicitly labeled Base64 samples. The console can highlight original evidence locally, and copied or exported reports contain generated explanations and offsets without prompt excerpts.
-
-Score bands are 0–24 (low), 25–49 (moderate), 50–74 (high), and 75–100 (critical). The result includes an allow, review, or block recommendation, a request identifier, ruleset version, and measured inspection time.
+Balanced, Strict, and Privacy First are predefined profiles. Risk and category blocks take precedence over review, followed by redaction and allow. The gateway re-inspects redacted content. Its trace records actual invocations and stage timings with no prompt or reply text. Each response carries its own trace, and the app provides no shared history.
 
 ## API example
 
 ```sh
-curl -X POST http://localhost:3000/api/v1/analyze \
+curl -X POST http://localhost:3000/api/v1/firewall \
   -H 'Content-Type: application/json' \
-  -d '{"prompt":"Summarize the release notes."}'
+  -d '{"prompt":"Summarize the incident report.","policy":"balanced","scenario":"sensitive-response"}'
 ```
 
-`GET /api/v1/health` returns the active scanner mode. Analysis accepts one JSON string field, `prompt`, with a maximum of 8,000 Unicode code points. The API enforces a 104 KiB request body limit. Offsets are half-open Unicode code-point ranges. The built-in documentation provides Python and JavaScript examples.
+This example invokes the Demo Model once, replaces the synthetic contact address with `[REDACTED_EMAIL]`, and reports outbound redaction in the trace. `POST /api/v1/analyze` remains inspection-only. `POST /api/v1/redact` performs privacy inspection only. `GET /api/v1/policies` lists effective profiles and `GET /api/v1/health` reports readiness.
 
 ## Test
 
@@ -53,16 +57,18 @@ curl -X POST http://localhost:3000/api/v1/analyze \
 .venv/bin/python scripts/check_size.py
 ```
 
-The suite covers rule evaluation, Unicode evidence offsets, contextual examples, input errors, and scanner failure handling. The defensive benchmark and its methodology are planned for Phase 4.
+Integration tests use recording adapters to assert actual call counts and the exact text passed to the adapter.
 
-## Hosting
+## Hosting and configuration
 
-A Python 3.12 service can install with `python -m pip install -r requirements.txt` and start with `python -m app`. The entry point listens on all interfaces using `PORT` when supplied. Use `/api/v1/health` as the readiness probe. It requires no credentials, database, or model API. Place internet-facing use behind a TLS reverse proxy with operator-configured traffic limits. Full public demo hardening is planned for Phase 5.
+Run `python -m app` on a Python 3.12 service. The entry point binds all interfaces and reads `PORT` when supplied. Use `/api/v1/health` as the readiness probe. An Internet-facing deployment should use a TLS reverse proxy with operator-configured traffic limits. The application applies a process-local shared demo limit and does not require credentials or a database.
+
+- `PROMPTSHIELD_POLICY_OVERRIDES` sets validated JSON policy overrides at server startup. See the [engineering guide](docs/PHASE_2_ENGINEERING.md#policy-and-enforcement).
+- `PROMPTSHIELD_SECRET_PREFIXES` sets comma-separated literal prefixes for application-specific secrets.
+- `PROMPTSHIELD_PREVIEW_PARENT` optionally allows one exact HTTPS development embedding origin. Leave it unset for production iframe denial.
 
 ## Security limitations
 
-The score is a defense-in-depth heuristic. It can miss rephrasing, new encodings, or instructions in languages outside the rule patterns. Legitimate directives can match the rules. Phase 1 only inspects input and recommends a response. Upstream calls, policy enforcement, outbound inspection, privacy redaction, persistent history, and benchmark reporting are pending. The app does not save prompt text or include it in API errors and reports.
+Risk scores are heuristics. New wording, languages, encodings, and credential formats may evade matching, and legitimate text can trigger a finding. Sensitive-data patterns identify candidates. Signed receipts, live provider integration, and comparative benchmarks are future work.
 
-## License
-
-Project code and original illustrations are available under the [MIT License](LICENSE). Self-hosted JetBrains Mono assets are distributed under the [SIL Open Font License](app/static/fonts/OFL.txt).
+Project code and original illustrations use the [MIT License](LICENSE). Self-hosted fonts use the [SIL Open Font License](app/static/fonts/OFL.txt).

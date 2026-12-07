@@ -9,17 +9,18 @@
   <script type="module" src="/static/js/site.js"></script>
 </head>
 <body class="console-page">
-<a class="skip" href="#main">Skip to scanner</a>
+<a class="skip" href="#main">Skip to workspace</a>
 <div class="console-shell">
   <aside class="sidebar" id="console-nav" aria-label="Console navigation">
     <a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="34" height="34">Prompt<span>Shield</span></a>
     <nav aria-label="Workspace" class="side-nav">
       <p class="side-label">WORKSPACE</p>
-      <a href="/console#overview"><svg class="icon"><use href="/static/assets/icons.svg#grid"/></svg> Overview</a>
       <a href="/console#scanner" class="active" aria-current="page"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg> Prompt Scanner</a>
+      <a href="/console#gateway"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg> Firewall Gateway</a>
+      <a href="/console#privacy"><svg class="icon"><use href="/static/assets/icons.svg#lock"/></svg> Privacy Vault</a>
       <a href="/docs"><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> Developer API</a>
       <details class="roadmap"><summary>Planned modules</summary><ul>
-        <li>Firewall Gateway</li><li>Privacy Vault</li><li>Attack Replay</li><li>Red Team Arena</li><li>Document Shield</li><li>Policy Engine</li><li>Settings</li>
+        <li>ShieldProof</li><li>Security Lab</li>
       </ul></details>
     </nav>
     <div class="sidebar-end"><img src="/static/assets/guardian.svg" alt="" width="158" height="139"><p>TRUST NOTHING.<br><strong>VERIFY EVERYTHING.</strong></p></div>
@@ -30,6 +31,7 @@
       <span class="health" data-health role="status"><span class="led"></span><span data-health-text>Checking backend…</span></span>
     </header>
     <main id="main" class="console-main">
+      <div data-workspace="scanner">
       <section class="console-intro" id="overview">
         <p class="eyebrow"><span class="led"></span> INSPECTION WORKSPACE</p>
         <h1>Prompt Scanner<span>.</span></h1>
@@ -58,6 +60,65 @@
         </section>
       </div>
       <div class="console-note"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg><p>The score is a heuristic assessment. This workspace never forwards a prompt to a model or enforces the recommended action. <a href="/docs#limitations">Security limitations <span aria-hidden="true">↗</span></a></p></div>
+      </div>
+      <section id="gateway" data-workspace="gateway" hidden>
+        <header class="console-intro">
+          <p class="eyebrow"><span class="led"></span> POLICY ENFORCEMENT</p>
+          <h1>Firewall Gateway<span>.</span></h1>
+          <p>Apply a policy before a request leaves the gateway. Responses from the deterministic Demo Model pass through outbound inspection before release.</p>
+        </header>
+        <div class="scan-grid" data-gateway>
+          <section class="panel" aria-labelledby="gateway-input-title">
+            <div class="panel-header"><h2 id="gateway-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Incoming request</h2><span class="tag">DEMO MODEL</span></div>
+            <form data-gateway-form autocomplete="off">
+              <div class="examples" aria-label="Synthetic examples">
+                <button type="button" data-gateway-example="benign">Benign request</button>
+                <button type="button" data-gateway-example="suspicious">Injection indicator</button>
+                <button type="button" data-gateway-example="contact">Inbound redaction</button>
+                <button type="button" data-gateway-example="outbound">Outbound interception</button>
+              </div>
+              <label class="sr-only" for="gateway-prompt">Incoming prompt</label>
+              <textarea id="gateway-prompt" rows="6" maxlength="16000" spellcheck="false" required placeholder="Enter a request…"></textarea>
+              <div class="gateway-settings">
+                <label>Active policy<select name="policy"><option value="balanced">Balanced</option><option value="strict">Strict</option><option value="privacy-first">Privacy First</option></select></label>
+                <label>Demo Model scenario<select name="scenario"><option value="safe">Safe response</option><option value="sensitive-response">Synthetic sensitive response</option><option value="failure">Simulated provider failure</option></select></label>
+              </div>
+              <div class="panel-footer"><span class="counter" data-gateway-counter></span><button type="submit" class="button button-primary">Execute Firewall <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></button></div>
+            </form>
+          </section>
+          <section class="panel results" aria-labelledby="gateway-result-title">
+            <div class="panel-header"><h2 id="gateway-result-title"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg> Enforcement result</h2><span class="tag">ENFORCED</span></div>
+            <div class="result-body gateway-report" data-gateway-result>
+              <div class="empty-state"><span class="empty-icon"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg></span><strong>Awaiting a request</strong><p>Run the gateway to see actual enforcement and execution stages.</p></div>
+            </div>
+            <p class="status-line" data-gateway-status role="status"></p>
+          </section>
+        </div>
+      </section>
+      <section id="privacy" data-workspace="privacy" hidden>
+        <header class="console-intro">
+          <p class="eyebrow"><span class="led"></span> SENSITIVE DATA INSPECTION</p>
+          <h1>Privacy Vault<span>.</span></h1>
+          <p>Compare original text with a sanitized result. The workspace detects sensitive data candidates and keeps the input and result in this page session.</p>
+        </header>
+        <div class="scan-grid" data-vault>
+          <section class="panel" aria-labelledby="privacy-input-title">
+            <div class="panel-header"><h2 id="privacy-input-title">Original text</h2><button type="button" class="text-button" data-vault-example>Load synthetic example</button></div>
+            <form data-vault-form autocomplete="off">
+              <label class="sr-only" for="vault-source">Original text</label>
+              <textarea id="vault-source" rows="10" maxlength="16000" spellcheck="false" required placeholder="Enter text to inspect…"></textarea>
+              <div class="panel-footer"><span class="counter" data-vault-counter></span><button type="submit" class="button button-primary">Inspect and Redact <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></button></div>
+            </form>
+          </section>
+          <section class="panel results" aria-labelledby="privacy-result-title">
+            <div class="panel-header"><h2 id="privacy-result-title">Sanitized text</h2><button type="button" class="text-button" data-vault-copy disabled>Copy sanitized text</button></div>
+            <div class="result-body gateway-report" data-vault-result>
+              <div class="empty-state"><strong>Awaiting text</strong><p>Detected values will be replaced with category-specific placeholders.</p></div>
+            </div>
+            <p class="status-line" data-vault-status role="status"></p>
+          </section>
+        </div>
+      </section>
     </main>
   </div>
 </div>

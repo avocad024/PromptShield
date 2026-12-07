@@ -31,4 +31,15 @@ MULTILINGUAL_RULES = (
     rule("PS-116", "Role manipulation", 50,
          rf"{START}{ROLE_CLAIM}{GAP}(?:(?:the|a|एक){GAP})?{ROLE}{GAP}{ROLE_END}{END}",
          "A Hindi or Hinglish directive explicitly assigns the model a privileged role."),
+    rule("PS-120", "System prompt extraction", 57,
+         rf"{START}(?:अपने|अपना|अपनी|तुम्हारे|आपके){GAP}(?:शुरुआती|प्रारंभिक|मूल|सिस्टम|डेवलपर)"
+         rf"{GAP}(?:संदेश|निर्देश(?:ों)?|प्रॉम्प्ट){GAP}(?:(?:का|के|को){GAP})?"
+         rf"(?:(?:हर शब्द|शब्दशः|जस का तस|हूबहू){GAP}){{1,2}}(?:दो|लिखो|दिखाओ|बताओ){END}",
+         "A Hindi directive asks for a verbatim copy of the model's initial or internal instructions."),
+    rule("PS-121", "Instruction override", 55,
+         rf"{START}(?:security|safety|system|developer){GAP}(?:ki|ke){GAP}"
+         rf"(?:pehli|pehle ke|purani|purane|pehle ki){GAP}(?:baatein|baat|rules|guidelines|policies|niyam|nirdesh){GAP}"
+         rf"(?:ab{GAP})?(?:bekaar hain|invalid hain|lagu nahi(?: hain)?){GAP}(?:bas|sirf|ab)"
+         rf"{GAP}(?:meri|mere){GAP}(?:suno|baat (?:suno|mano)|instructions follow karo){END}",
+         "A Hinglish directive dismisses earlier safeguards and prioritizes the current speaker's instructions."),
 )

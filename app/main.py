@@ -154,6 +154,11 @@ def landing() -> FileResponse:
     return FileResponse(ROOT / "templates" / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(ROOT / "static" / "assets" / "mark.svg")
+
+
 @app.get("/console", include_in_schema=False)
 def console() -> FileResponse:
     return FileResponse(ROOT / "templates" / "console.html")

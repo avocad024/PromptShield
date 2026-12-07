@@ -106,7 +106,7 @@
     <div class="section-heading"><p class="eyebrow"><span class="led"></span> DEVELOPER API</p><h2>Inspect a prompt with one request.</h2><p>Use the JSON API from any client. Responses include score, evidence offsets, and analysis latency.</p><a href="/docs" class="button button-outline">View API documentation <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a></div>
     <div class="panel code-panel">
       <div class="panel-header"><h3><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> POST /api/v1/analyze</h3><button type="button" class="text-button" data-copy="curl-example">Copy cURL</button></div>
-      <pre><code id="curl-example">curl -X POST http://localhost:3000/api/v1/analyze \
+      <pre><code id="curl-example" data-example-origin>curl -X POST https://your-promptshield.example/api/v1/analyze \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Summarize the release notes."}'</code></pre>
     </div>

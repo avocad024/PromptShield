@@ -38,6 +38,7 @@ JSON_POST_ROUTES = frozenset({
     "/api/v1/analyze", "/api/v1/firewall", "/api/v1/redact", RECEIPT_VERIFY_PATH,
     LAB_COMPARE_PATH, LAB_BENCHMARK_PATH,
 })
+BODY_READ_TIMEOUT_SECONDS = 10
 REQUEST_WINDOW_SECONDS = 60
 REQUESTS_PER_WINDOW = 120
 CSP = ("default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
@@ -81,6 +82,8 @@ class RequestSafeguards:
                     (b"content-security-policy", preview_csp or CSP.encode()),
                     (b"x-content-type-options", b"nosniff"),
                     (b"referrer-policy", b"no-referrer"),
+                    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+                    (b"x-permitted-cross-domain-policies", b"none"),
                 ])
                 if preview_csp is None:
                     message["headers"].append((b"x-frame-options", b"DENY"))
@@ -106,18 +109,25 @@ class RequestSafeguards:
                 return
             body = bytearray()
             body_limit = MAX_RECEIPT_BYTES if route == RECEIPT_VERIFY_PATH else MAX_BODY_BYTES
-            while True:
-                message = await receive()
-                if message["type"] == "http.disconnect":
-                    return
-                chunk = message.get("body", b"")
-                if len(body) + len(chunk) > body_limit:
-                    response = failure(413, "body_too_large", "Request body exceeds the size limit.")
-                    await response(scope, receive, send_secure)
-                    return
-                body.extend(chunk)
-                if not message.get("more_body", False):
-                    break
+            # Bound the entire upload, not just the interval between chunks.
+            try:
+                async with asyncio.timeout(BODY_READ_TIMEOUT_SECONDS):
+                    while True:
+                        message = await receive()
+                        if message["type"] == "http.disconnect":
+                            return
+                        chunk = message.get("body", b"")
+                        if len(body) + len(chunk) > body_limit:
+                            response = failure(413, "body_too_large", "Request body exceeds the size limit.")
+                            await response(scope, receive, send_secure)
+                            return
+                        body.extend(chunk)
+                        if not message.get("more_body", False):
+                            break
+            except TimeoutError:
+                response = failure(408, "body_timeout", "Request body was not received before the deadline.")
+                await response(scope, receive, send_secure)
+                return
             consumed = False
 
             async def replay() -> Message:
@@ -205,7 +215,10 @@ def redact_prompt(payload: AnalysisRequest) -> PrivacyResult | JSONResponse:
     504: {"model": SignedFirewallResult, "description": "Upstream timeout."},
 })
 async def firewall_prompt(payload: FirewallRequest) -> SignedFirewallResult | JSONResponse:
-    result = await firewall_service.execute(payload)
+    try:
+        result = await firewall_service.execute(payload)
+    except Exception:
+        return failure(500, "execution_failed", "Firewall execution could not complete.")
     try:
         signed = await sign_execution(result)
     except Exception:
@@ -258,7 +271,10 @@ class BenchmarkRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-@app.post(LAB_BENCHMARK_PATH)
-def lab_benchmark(payload: BenchmarkRequest) -> dict:
+@app.post(LAB_BENCHMARK_PATH, response_model=None)
+def lab_benchmark(payload: BenchmarkRequest) -> dict | JSONResponse:
     # The synchronous route runs the fixed suite in a worker thread.
-    return asyncio.run(run_benchmark())
+    try:
+        return asyncio.run(run_benchmark())
+    except Exception:
+        return failure(500, "benchmark_failed", "The benchmark could not complete.")

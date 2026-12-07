@@ -2,6 +2,7 @@ import json
 
 from fastapi.testclient import TestClient
 import pytest
+from starlette.responses import PlainTextResponse
 
 from app import main
 
@@ -13,6 +14,28 @@ def test_page_and_contract_routes(path):
     response = client.get(path)
     assert response.status_code == 200
     assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert response.headers["X-Frame-Options"] == "DENY"
+
+
+def test_preview_allows_only_explicit_parent_on_ui_pages():
+    preview = TestClient(main.RequestSafeguards(PlainTextResponse("OK"), "https://chatgpt.com"))
+    for path in ("/", "/console", "/docs"):
+        headers = preview.get(path).headers
+        assert "frame-ancestors 'self' https://chatgpt.com;" in headers["Content-Security-Policy"]
+        assert "script-src 'self'" in headers["Content-Security-Policy"]
+        assert "X-Frame-Options" not in headers
+        assert headers["Cache-Control"] == "no-store"
+    headers = preview.get("/api/v1/health").headers
+    assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+    assert headers["X-Frame-Options"] == "DENY"
+
+
+@pytest.mark.parametrize("invalid", ["*", "http://chatgpt.com", "https://chatgpt.com/path",
+                                     "https://chatgpt.com; script-src *"])
+def test_preview_rejects_invalid_parent(invalid):
+    with pytest.raises(ValueError, match="one exact HTTPS origin"):
+        main.RequestSafeguards(PlainTextResponse("OK"), invalid)
 
 
 def test_health_and_scanner():

@@ -1,5 +1,7 @@
 """PromptShield's HTTP interface."""
+import os
 from pathlib import Path
+import re
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -16,6 +18,8 @@ MAX_BODY_BYTES = 104 * 1024
 CSP = ("default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
        "form-action 'self'; img-src 'self'; script-src 'self'; style-src 'self'; "
        "connect-src 'self'; font-src 'self'")
+PREVIEW_PAGES = frozenset({"/", "/console", "/docs"})
+HTTPS_ORIGIN = re.compile(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.ASCII)
 
 
 def failure(status: int, code: str, message: str) -> JSONResponse:
@@ -28,24 +32,33 @@ def failure(status: int, code: str, message: str) -> JSONResponse:
 class RequestSafeguards:
     """Limit streamed request bodies and apply same-origin browser controls."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, preview_parent: str = "") -> None:
         self.app = app
+        if preview_parent and not HTTPS_ORIGIN.fullmatch(preview_parent):
+            raise ValueError("PROMPTSHIELD_PREVIEW_PARENT must be one exact HTTPS origin.")
+        self.preview_csp = (
+            CSP.replace("frame-ancestors 'none'", f"frame-ancestors 'self' {preview_parent}").encode()
+            if preview_parent else None
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
         path = scope["path"]
+        preview_csp = self.preview_csp if path in PREVIEW_PAGES else None
 
         async def send_secure(message: Message) -> None:
             if message["type"] == "http.response.start":
+                message = {**message, "headers": list(message["headers"])}
                 message["headers"].extend([
-                    (b"content-security-policy", CSP.encode()),
+                    (b"content-security-policy", preview_csp or CSP.encode()),
                     (b"x-content-type-options", b"nosniff"),
                     (b"referrer-policy", b"no-referrer"),
-                    (b"x-frame-options", b"DENY"),
                 ])
-                if path.startswith("/api/"):
+                if preview_csp is None:
+                    message["headers"].append((b"x-frame-options", b"DENY"))
+                if preview_csp is not None or path.startswith("/api/"):
                     message["headers"].append((b"cache-control", b"no-store"))
             await send(message)
 
@@ -83,7 +96,7 @@ class RequestSafeguards:
 
 
 app = FastAPI(title="PromptShield", version=RULESET_VERSION, docs_url=None, redoc_url=None)
-app.add_middleware(RequestSafeguards)
+app.add_middleware(RequestSafeguards, preview_parent=os.getenv("PROMPTSHIELD_PREVIEW_PARENT", ""))
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 

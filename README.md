@@ -18,6 +18,8 @@ python3.12 -m venv .venv
 
 Open `http://localhost:3000/` for the live demo, `/console` for the scanner, or `/docs` for the developer reference. `/openapi.json` serves the generated OpenAPI contract. The default port is 3000.
 
+For an embedded development preview, set `PROMPTSHIELD_PREVIEW_PARENT` to the exact HTTPS origin of the embedding app before starting PromptShield. For example, use `PROMPTSHIELD_PREVIEW_PARENT=https://chatgpt.com PORT=3000 .venv/bin/python -m app` for a preview embedded by ChatGPT. The setting applies to the landing page, console, and developer reference. Leave it unset for production's default iframe denial.
+
 ## How inspection works
 
 ```mermaid

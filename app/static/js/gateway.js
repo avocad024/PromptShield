@@ -8,7 +8,7 @@ const examples = {
   outbound: { prompt: "Summarize the synthetic incident report.", scenario: "sensitive-response" },
 };
 
-function workspace(root, name, endpoint, buildRequest, render) {
+export function workspace(root, name, endpoint, buildRequest, render) {
   const form = root.querySelector("form");
   const input = form.querySelector("textarea");
   const submit = form.querySelector('button[type="submit"]');
@@ -16,18 +16,27 @@ function workspace(root, name, endpoint, buildRequest, render) {
   const result = root.querySelector(`[data-${name}-result]`);
   const status = root.querySelector(`[data-${name}-status]`);
   const empty = result.firstElementChild.cloneNode(true);
-  let revision = 0;
+  let pending = null;
 
   function update() {
-    revision += 1;
+    pending?.abort();
+    pending = null;
+    submit.disabled = false;
+    result.removeAttribute("aria-busy");
     counter.textContent = `${Array.from(input.value).length.toLocaleString()} / 8,000`;
     if (!result.contains(empty)) result.replaceChildren(empty);
     status.textContent = "";
   }
 
   form.addEventListener("input", update);
+  root.querySelector(`[data-${name}-clear]`)?.addEventListener("click", () => {
+    input.value = "";
+    update();
+    input.focus();
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (pending) return;
     const prompt = input.value;
     if (!prompt.trim() || Array.from(prompt).length > 8000) {
       status.textContent = "Enter between 1 and 8,000 characters.";
@@ -35,7 +44,8 @@ function workspace(root, name, endpoint, buildRequest, render) {
       return;
     }
     update();
-    const submitted = revision;
+    const controller = new AbortController();
+    pending = controller;
     submit.disabled = true;
     result.setAttribute("aria-busy", "true");
     status.textContent = "Inspecting…";
@@ -44,20 +54,23 @@ function workspace(root, name, endpoint, buildRequest, render) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(buildRequest(prompt, form.elements)),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       });
       const body = await response.json();
-      if (revision !== submitted) return;
+      if (pending !== controller) return;
       if (!response.ok && !body.trace) {
         status.textContent = body.error?.message ?? "Inspection could not complete.";
         return;
       }
-      render(result, body, status);
+      render(result, body, status, prompt);
     } catch {
-      if (revision === submitted) status.textContent = "Could not complete the request. Try again.";
+      if (pending === controller) status.textContent = "Could not complete the request. Try again.";
     } finally {
-      submit.disabled = false;
-      result.removeAttribute("aria-busy");
+      if (pending === controller) {
+        pending = null;
+        submit.disabled = false;
+        result.removeAttribute("aria-busy");
+      }
     }
   });
   update();

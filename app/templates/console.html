@@ -36,7 +36,7 @@
       <section class="console-intro" id="overview">
         <p class="eyebrow"><span class="led"></span> INSPECTION WORKSPACE</p>
         <h1>Prompt Scanner<span>.</span></h1>
-        <p>Inspect a payload for prompt injection, jailbreak indicators, and attempts to extract internal data. Review the evidence behind every recommendation.</p>
+        <p>Type or paste any prompt to inspect it for injection, jailbreak indicators, and unauthorized disclosure. Examples are optional.</p>
         <div class="console-meta"><span class="tag">SCAN ONLY</span><span class="tag">LOCAL RULESET <span data-version>—</span></span></div>
       </section>
       <div id="scanner" class="scan-grid" data-scanner="console">
@@ -66,12 +66,12 @@
         <header class="console-intro">
           <p class="eyebrow"><span class="led"></span> POLICY ENFORCEMENT</p>
           <h1>Firewall Gateway<span>.</span></h1>
-          <p>Apply a policy before a request leaves the gateway. Responses from the deterministic Demo Model pass through outbound inspection before release.</p>
+          <p>Enter any request and apply a policy. PromptShield inspects your text and enforces the decision. The offline Demo Model supplies a fixed fictional response for the selected scenario.</p>
         </header>
         <div class="scan-grid" data-gateway>
           <section class="panel" aria-labelledby="gateway-input-title">
-            <div class="panel-header"><h2 id="gateway-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Incoming request</h2><span class="tag">DEMO MODEL</span></div>
-            <form data-gateway-form autocomplete="off">
+            <div class="panel-header"><h2 id="gateway-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Incoming request</h2><button type="button" class="text-button" data-gateway-clear>Clear</button></div>
+            <form data-gateway-form autocomplete="off" novalidate>
               <div class="examples" aria-label="Synthetic examples">
                 <button type="button" data-gateway-example="benign">Benign request</button>
                 <button type="button" data-gateway-example="suspicious">Injection indicator</button>
@@ -104,8 +104,8 @@
         </header>
         <div class="scan-grid" data-vault>
           <section class="panel" aria-labelledby="privacy-input-title">
-            <div class="panel-header"><h2 id="privacy-input-title">Original text</h2><button type="button" class="text-button" data-vault-example>Load synthetic example</button></div>
-            <form data-vault-form autocomplete="off">
+            <div class="panel-header"><h2 id="privacy-input-title">Original text</h2><div class="panel-tools"><button type="button" class="text-button" data-vault-example>Load synthetic example</button><button type="button" class="text-button" data-vault-clear>Clear</button></div></div>
+            <form data-vault-form autocomplete="off" novalidate>
               <label class="sr-only" for="vault-source">Original text</label>
               <textarea id="vault-source" rows="10" maxlength="16000" spellcheck="false" required placeholder="Enter text to inspect…"></textarea>
               <div class="panel-footer"><span class="counter" data-vault-counter></span><button type="submit" class="button button-primary">Inspect and Redact <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></button></div>

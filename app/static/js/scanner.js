@@ -41,7 +41,7 @@ function button(label, handler) {
   return node;
 }
 
-function highlightedPrompt(prompt, findings) {
+export function highlightedPrompt(prompt, findings) {
   const text = Array.from(prompt);
   const block = element("pre", "marked-prompt");
   const spans = [];
@@ -129,7 +129,6 @@ export function initScanner(root) {
   const counter = root.querySelector("[data-counter]");
   const gutter = root.querySelector("[data-lines]");
   let pending = null;
-  let reportPrompt = null;
 
   function update() {
     counter.textContent = `${Array.from(input.value).length.toLocaleString()} / 8,000`;
@@ -140,10 +139,18 @@ export function initScanner(root) {
     for (const example of examples) {
       example.setAttribute("aria-pressed", String(input.value === EXAMPLES[example.dataset.example]));
     }
-    if (reportPrompt !== null && input.value !== reportPrompt) {
-      status.textContent = "This report describes the previous payload. Run a new inspection for your edits.";
-    }
   }
+  function resetResult() {
+    pending?.abort();
+    pending = null;
+    run.disabled = false;
+    result.removeAttribute("aria-busy");
+    result.replaceChildren(initial.cloneNode(true));
+    status.textContent = "";
+    inputStatus.textContent = "";
+    update();
+  }
+
   async function inspect() {
     if (pending) return;
     const prompt = input.value;
@@ -153,7 +160,6 @@ export function initScanner(root) {
       return;
     }
     inputStatus.textContent = "";
-    reportPrompt = null;
     const controller = new AbortController();
     pending = controller;
     run.disabled = true;
@@ -172,9 +178,7 @@ export function initScanner(root) {
       if (!response.ok) throw new Error(report.error?.message ?? "Inspection failed.");
       if (pending !== controller) return;
       renderResult(result, report, prompt, status, root.dataset.scanner === "console");
-      reportPrompt = prompt;
-      const edited = input.value === prompt ? "" : " The editor has changed since this inspection.";
-      status.textContent = `Inspection completed in ${report.latency_ms.toFixed(3)} ms · Ruleset ${report.ruleset_version}.${edited}`;
+      status.textContent = `Inspection completed in ${report.latency_ms.toFixed(3)} ms · Ruleset ${report.ruleset_version}.`;
     } catch (error) {
       if (pending === controller) {
         status.textContent = controller.signal.aborted ? "Inspection timed out. Try again."
@@ -190,10 +194,7 @@ export function initScanner(root) {
     }
   }
 
-  input.addEventListener("input", () => {
-    if (inputStatus !== status) inputStatus.textContent = "";
-    update();
-  });
+  input.addEventListener("input", resetResult);
   input.addEventListener("scroll", () => { if (gutter) gutter.scrollTop = input.scrollTop; });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -205,7 +206,7 @@ export function initScanner(root) {
     example.addEventListener("click", () => {
       input.value = EXAMPLES[example.dataset.example];
       input.scrollTop = 0;
-      update();
+      resetResult();
       input.focus();
       input.setSelectionRange(0, 0);
     });
@@ -219,24 +220,16 @@ export function initScanner(root) {
       }
       input.value = value;
       input.setSelectionRange(0, 0);
+      resetResult();
       inputStatus.textContent = "Clipboard text pasted.";
-      update();
     } catch {
       inputStatus.textContent = "Clipboard access unavailable. Use your browser’s paste shortcut.";
     }
     input.focus();
   });
   root.querySelector("[data-clear]")?.addEventListener("click", () => {
-    pending?.abort();
-    pending = null;
-    reportPrompt = null;
-    run.disabled = false;
-    result.removeAttribute("aria-busy");
     input.value = "";
-    result.replaceChildren(initial.cloneNode(true));
-    status.textContent = "";
-    inputStatus.textContent = "";
-    update();
+    resetResult();
     input.focus();
   });
   run.addEventListener("click", inspect);

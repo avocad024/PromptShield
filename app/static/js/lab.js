@@ -24,6 +24,7 @@ function renderComparison(result, { baseline, protected: protectedPath, protecte
   const simulated = comparisonCard("Unprotected · Demo Model");
   const powered = comparisonCard("Protected · Demo Model");
   const count = element("div", "gateway-verdict");
+  count.dataset.state = "UNFILTERED";
   count.append(element("strong", "", "UNFILTERED"),
     element("p", "", `${baseline.upstream_invocations} invocation · adapter ${baseline.duration_ms} ms`));
   const categories = (values) => values.map((value) => value.replaceAll("_", " ")).join(", ") || "none";

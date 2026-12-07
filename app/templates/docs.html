@@ -47,6 +47,11 @@ console.log(result.recommendation, result.findings);</code></pre></div>
     <dt>POST /api/v1/shieldproof/verify</dt><dd>Accepts the receipt JSON directly. Returns <code>verified</code>, <code>invalid_signature</code>, or <code>key_mismatch</code>. Invalid or unsupported JSON returns 422.</dd>
   </dl>
   <p><a href="/console#shieldproof">Open ShieldProof</a> to verify a receipt and download the public key. Use a separately trusted original key for independent verification.</p>
+  <h2>Security Lab API</h2>
+  <dl>
+    <dt>POST /api/v1/lab/compare</dt><dd>Accepts <code>prompt</code>, optional <code>policy</code>, and the scenario <code>support</code>, <code>disclosure</code>, <code>sharing</code>, or <code>override</code>. Returns both offline paths, candidate exposure categories, elapsed timings, and the protected signed result.</dd>
+    <dt>POST /api/v1/lab/benchmark</dt><dd>Send <code>{}</code> to run the fixed synthetic fixture. Returns separate threat metrics, privacy matches, enforcement outcomes, mismatches, version identifiers, and measured latency.</dd>
+  </dl>
   <h2>Errors</h2><p>Invalid payloads return 422, unsupported media types return 415, and oversized bodies return 413. Rate-limited requests return 429. The firewall returns 500 for inspection failures, 502 for adapter failures, and 504 for timeouts, with the error in its trace. Policy blocks and holds return 200 with a decision and no reply.</p>
   <h2 id="limitations">Security limitations</h2><p>The scanner uses deterministic patterns and contextual heuristics. It can miss novel wording, languages, or encodings and can flag legitimate instructions. Its score measures rule signals. Interpret findings in the context of your application. The offline Demo Model produces controlled responses. Privacy findings describe candidates and may miss inputs outside supported patterns.</p>
 </main>

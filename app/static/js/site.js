@@ -74,7 +74,9 @@ if (sidebarToggle) {
   });
   const workspaces = [...document.querySelectorAll("[data-workspace]")];
   const updateSection = () => {
-    const selected = workspaces.find(({ dataset }) => `#${dataset.workspace}` === location.hash)?.dataset.workspace ?? "scanner";
+    const match = workspaces.find(({ dataset }) => `#${dataset.workspace}` === location.hash);
+    if (!match && location.hash) return;
+    const selected = match?.dataset.workspace ?? "scanner";
     for (const workspace of workspaces) workspace.hidden = selected !== workspace.dataset.workspace;
     for (const link of sidebar.querySelectorAll('a[href^="/console#"]')) {
       const active = link.hash === `#${selected}`;
@@ -82,6 +84,7 @@ if (sidebarToggle) {
       if (active) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
     }
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
   addEventListener("hashchange", updateSection);
   mobile.addEventListener("change", syncSidebar);

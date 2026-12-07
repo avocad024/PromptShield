@@ -1,4 +1,21 @@
-# PROMPTSHIELD — MASTER BUILD INSTRUCTIONS
+# PROMPTSHIELD — PROJECT SPECIFICATION
+
+## Current product strategy
+
+PromptShield focuses on verifiable AI security through four capabilities.
+
+1. **Intelligent Firewall** enforces inbound and outbound decisions around a model adapter.
+2. **Privacy Vault** detects and redacts sensitive-data candidates and compares the original and sanitized text.
+3. **ShieldProof** will add signed security receipts and explainable replay to the execution trace introduced in Phase 2.
+4. **Security Lab** will combine controlled protected-versus-unprotected demonstrations and reproducible evaluation.
+
+Phase 2 implements the firewall, Privacy Vault, and unsigned trace metadata. ShieldProof and Security Lab are planned. The original Attack Replay concept belongs in ShieldProof. Red Team Arena and benchmarks belong in Security Lab. Additional dashboards, Document Shield, and independent modules from the initial brief are outside the current roadmap.
+
+See [the current implementation plan](IMPLEMENTATION_PLAN.md) and [the Phase 2 engineering guide](PHASE_2_ENGINEERING.md).
+
+## Original hackathon brief
+
+The following brief preserves the initial requirements and examples for reference. The current product strategy governs phase boundaries and feature scope.
 
 Act as a principal full-stack engineer, AI security architect, senior UI/UX designer and software testing engineer.
 

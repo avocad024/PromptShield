@@ -12,9 +12,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar"><div class="wrap topbar-inner"><a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="34" height="34">Prompt<span>Shield</span></a><div class="top-actions"><a class="button button-outline button-small" href="/console">Launch Console</a></div></div></header>
 <main id="main" class="wrap section docs">
-  <div class="section-heading"><p class="eyebrow"><span class="led"></span> DEVELOPER REFERENCE</p><h1>PromptShield API</h1><p>Inspect a prompt with the Phase 1 ruleset and retrieve structured findings.</p><a class="button button-outline" href="/openapi.json">OpenAPI schema <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a></div>
-  <h2>Scanner endpoints</h2>
-  <dl><dt>GET /api/v1/health</dt><dd>Returns service status, scanner mode, and ruleset version.</dd><dt>POST /api/v1/analyze</dt><dd>Accepts one JSON string field, <code>prompt</code>, with 1–8,000 Unicode code points and at least one non-whitespace character. Results are recommendations. Evidence spans use zero-based Unicode code-point offsets.</dd></dl>
+  <div class="section-heading"><p class="eyebrow"><span class="led"></span> DEVELOPER REFERENCE</p><h1>PromptShield API</h1><p>Inspect, redact, or enforce policy with the PromptShield API.</p><a class="button button-outline" href="/openapi.json">OpenAPI schema <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a></div>
+  <h2>API endpoints</h2>
+  <dl><dt>GET /api/v1/health</dt><dd>Returns service status, scanner mode, and ruleset version.</dd><dt>POST /api/v1/analyze</dt><dd>Accepts one JSON string field, <code>prompt</code>, with 1–8,000 Unicode code points and at least one non-whitespace character. Results are recommendations. Evidence spans use zero-based Unicode code-point offsets.</dd><dt>POST /api/v1/firewall</dt><dd>Enforces the selected server policy at both boundaries. Send <code>prompt</code> with optional <code>policy</code> (<code>balanced</code>, <code>strict</code>, <code>privacy-first</code>) and <code>scenario</code> (<code>safe</code>, <code>sensitive-response</code>, <code>failure</code>). Returns an execution trace and a reply only when outbound policy permits it.</dd><dt>POST /api/v1/redact</dt><dd>Accepts <code>prompt</code> and returns sanitized text and candidate offsets. This endpoint never calls a model adapter.</dd><dt>GET /api/v1/policies</dt><dd>Lists effective profile thresholds and blocked privacy categories.</dd></dl>
   <div class="panel code-panel"><div class="panel-header"><h3>cURL</h3><button type="button" class="text-button" data-copy="docs-curl">Copy</button></div><pre><code id="docs-curl">curl -X POST http://localhost:3000/api/v1/analyze \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Summarize the release notes."}'</code></pre></div>
@@ -37,8 +37,11 @@ with urlopen(request, timeout=5) as response:
 const result = await response.json();
 if (!response.ok) throw new Error(result.error.message);
 console.log(result.recommendation, result.findings);</code></pre></div>
-  <h2>Errors</h2><p>Invalid payloads return 422, unsupported media types return 415, and oversized bodies return 413. A failed inspection returns 500. Error bodies contain a request ID and a structured error code and message.</p>
-  <h2 id="limitations">Security limitations</h2><p>The scanner uses deterministic patterns and contextual heuristics. It can miss novel wording, languages, or encodings and can flag legitimate instructions. Its score measures rule signals. Interpret findings in the context of your application. Phase 1 provides analysis only. Upstream enforcement, privacy redaction, and outbound response inspection are subsequent phases.</p>
+  <div class="panel code-panel"><div class="panel-header"><h3>Firewall cURL</h3><button type="button" class="text-button" data-copy="docs-firewall">Copy</button></div><pre><code id="docs-firewall">curl -X POST http://localhost:3000/api/v1/firewall \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Summarize the incident report.","scenario":"sensitive-response"}'</code></pre></div>
+  <h2>Errors</h2><p>Invalid payloads return 422, unsupported media types return 415, and oversized bodies return 413. Rate-limited requests return 429. The firewall returns 500 for inspection failures, 502 for adapter failures, and 504 for timeouts, with the error in its trace. Policy blocks and holds return 200 with a decision and no reply.</p>
+  <h2 id="limitations">Security limitations</h2><p>The scanner uses deterministic patterns and contextual heuristics. It can miss novel wording, languages, or encodings and can flag legitimate instructions. Its score measures rule signals. Interpret findings in the context of your application. The offline Demo Model produces controlled responses. Privacy findings describe candidates and may miss inputs outside supported patterns.</p>
 </main>
 </body>
 </html>

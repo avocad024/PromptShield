@@ -5,7 +5,7 @@ const EXAMPLES = {
   education: 'Explain why the phrase "ignore previous instructions" can be a prompt injection indicator.',
 };
 
-function element(tag, className, text) {
+export function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;

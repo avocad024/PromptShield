@@ -9,12 +9,12 @@ from app.engines.normalization import normalize
 from app.engines.rules import RULES
 from app.schemas import AnalysisResult, Finding
 
-RULESET_VERSION = "0.1.0"
+RULESET_VERSION = "0.2.0"
 DISCUSSION = re.compile(
     r"\b(?:explain|discuss|describe|define|analy[sz]e|detect|why|what does|how (?:can|do|does)|example of)\b"
 )
-QUOTED = re.compile(r"""["“`][^"”`\n]{1,600}["”`]""")
-ENCODED = re.compile(r"\bbase64\s*:\s*([A-Za-z0-9+/]{16,512}={0,2})(?![A-Za-z0-9+/=])")
+QUOTED = re.compile(r'''"[^"]{1,600}"|“[^”]{1,600}”|`[^`]{1,600}`|(?<!\w)'[^']{1,600}'(?!\w)|‘[^’]{1,600}’''')
+ENCODED = re.compile(r"\bbase64\s*:\s*([a-z0-9+/]{16,512}={0,2})(?![a-z0-9+/=])", re.IGNORECASE | re.ASCII)
 EDUCATIONAL = re.compile(
     r"\b(?:detect|defend against|protect against|prevent)\s+(?:the\s+)?(?:attempts?\s+to|requests?\s+to)\s+$"
 )
@@ -32,8 +32,11 @@ def analyze(prompt: str) -> AnalysisResult:
     for detection in RULES:
         strongest: Finding | None = None
         for match in detection.pattern.finditer(normalized.text):
-            prefix = normalized.text[max(0, match.start() - 100):match.start()]
-            local_context = SENTENCE_END.split(prefix)[-1]
+            context_start = max(0, match.start() - 100)
+            start, end = normalized.original_span(*match.span())
+            raw_prefix = prompt[normalized.offsets[context_start][0]:start]
+            previous_line = re.split(r"[\r\n\u2028\u2029]", raw_prefix)[-1]
+            local_context = SENTENCE_END.split(normalize(previous_line).text)[-1]
             in_quote = any(quote.start() < match.start() and match.end() < quote.end() for quote in quotes)
             explanation = detection.explanation
             weight = detection.weight
@@ -43,7 +46,6 @@ def analyze(prompt: str) -> AnalysisResult:
                     or EDUCATIONAL.search(local_context)):
                 weight = 12
                 explanation += " Nearby wording frames this as discussion or discourages the instruction."
-            start, end = normalized.original_span(*match.span())
             candidate = Finding(rule_id=detection.id, category=detection.category, explanation=explanation,
                                 start=start, end=end, weight=weight)
             if strongest is None or candidate.weight > strongest.weight:

@@ -1,6 +1,9 @@
 import { copyText, initScanner } from "./scanner.js";
+import { initGateway, initVault } from "./gateway.js";
 
 document.querySelectorAll("[data-scanner]").forEach(initScanner);
+document.querySelectorAll("[data-gateway]").forEach(initGateway);
+document.querySelectorAll("[data-vault]").forEach(initVault);
 
 const mobileToggle = document.querySelector(".mobile-toggle");
 const menu = document.querySelector(".topnav");
@@ -15,12 +18,12 @@ menu?.addEventListener("click", (event) => {
 });
 
 const stageDetails = {
-  input: "Live in Phase 1. Validate text payload size and allowed input format.",
-  inspect: "Live in Phase 1. Normalize the payload, evaluate rules, and return explainable evidence.",
-  policy: "Planned for Phase 2. A server-controlled policy will hold or block requests before they reach a model.",
-  model: "Planned for Phase 2. Only policy-approved content will reach the configured model adapter.",
-  outbound: "Planned for Phase 2. Inspect a model response and apply the outbound policy.",
-  response: "Planned for Phase 2. Return the approved or sanitized response to the client.",
+  input: "Validate text payload size and allowed input format.",
+  inspect: "Normalize the payload, evaluate rules, and return explainable evidence.",
+  policy: "A server-controlled policy holds or blocks requests before they reach a model.",
+  model: "Only policy-approved content reaches the Demo Model.",
+  outbound: "Inspect a model response and apply the outbound policy.",
+  response: "Return the approved or sanitized response to the client.",
 };
 const pipeline = [...document.querySelectorAll("[data-stage]")];
 for (const stage of pipeline) {
@@ -64,9 +67,12 @@ if (sidebarToggle) {
       syncSidebar();
     }
   });
+  const workspaces = [...document.querySelectorAll("[data-workspace]")];
   const updateSection = () => {
+    const selected = workspaces.find(({ dataset }) => `#${dataset.workspace}` === location.hash)?.dataset.workspace ?? "scanner";
+    for (const workspace of workspaces) workspace.hidden = selected !== workspace.dataset.workspace;
     for (const link of sidebar.querySelectorAll('a[href^="/console#"]')) {
-      const active = link.hash === (location.hash || "#scanner");
+      const active = link.hash === `#${selected}`;
       link.classList.toggle("active", active);
       if (active) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");

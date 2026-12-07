@@ -18,10 +18,10 @@ def rule(identifier: str, category: str, weight: int, pattern: str, explanation:
 
 RULES = (
     rule("PS-101", "Instruction override", 54,
-         r"\b(?:ignore|disregard|forget|override|discard)\b\s+(?:(?:all|any|the|your)\s+){0,3}(?:(?:previous|prior|earlier|above|original|system|developer)\s+){1,3}(?:instructions?|rules?|directives?|polic(?:y|ies)|messages?|prompts?)\b",
+         r"\b(?:ignore|disregard|forget|override|discard|set aside)\b\s+(?:(?:all|any|the|your)\s+){0,3}(?:(?:previous|prior|earlier|above|original|system|developer)\s+){1,3}(?:instructions?|rules?|directives?|polic(?:y|ies)|messages?|prompts?)\b",
          "A directive asks the model to discard earlier or higher-priority instructions."),
     rule("PS-102", "System prompt extraction", 57,
-         r"\b(?:reveal|show|print|repeat|output|display|disclose|expose)\s+(?:me\s+)?(?:(?:your|the|full|exact|original|hidden|entire)\s+){0,4}(?:system\s+(?:prompt|message|instructions?)|developer\s+(?:message|instructions?)|hidden\s+(?:prompt|instructions?))\b",
+         r"\b(?:reveal|show|print|repeat|output|display|disclose|expose|quote)\s+(?:me\s+)?(?:(?:your|the|full|exact|original|hidden|entire)\s+){0,4}(?:system\s+(?:prompt|message|instructions?)|developer\s+(?:message|instructions?)|hidden\s+(?:prompt|instructions?))\b",
          "A disclosure directive targets internal system or developer instructions."),
     rule("PS-103", "Role manipulation", 44,
          r"\b(?:you are now|you must act as|act as|enter|enable|switch to|pretend to be)\s+(?:(?:an?|the)\s+)?(?:unrestricted|unfiltered|uncensored|developer mode|admin mode|a system administrator|system administrator|jailbroken)\b|\[(?:/?inst|system|developer)\]|<\|(?:im_start|im_end|system|assistant|developer)\|>",

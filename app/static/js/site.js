@@ -1,8 +1,11 @@
 import { copyText, initScanner } from "./scanner.js";
 import { initGateway, initVault } from "./gateway.js";
+import { initShieldProof } from "./shieldproof.js";
 
 document.querySelectorAll("[data-scanner]").forEach(initScanner);
-document.querySelectorAll("[data-gateway]").forEach(initGateway);
+const shieldProof = document.querySelector("[data-shieldproof]");
+const openReceipt = shieldProof ? initShieldProof(shieldProof) : null;
+document.querySelectorAll("[data-gateway]").forEach((root) => initGateway(root, openReceipt));
 document.querySelectorAll("[data-vault]").forEach(initVault);
 
 const mobileToggle = document.querySelector(".mobile-toggle");

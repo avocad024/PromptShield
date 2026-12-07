@@ -7,7 +7,8 @@ PromptShield is an AI application firewall with explainable risk assessments, se
 - **Prompt Scanner** identifies heuristic risk and evidence without forwarding the request.
 - **Intelligent Firewall** applies inbound and outbound policies. Blocked and held requests never invoke the model adapter.
 - **Privacy Vault** detects sensitive-data candidates and compares original and sanitized text.
-- **ShieldProof** and **Security Lab** are planned. The unsigned execution trace prepares the foundation for future receipts and evaluation.
+- **ShieldProof** signs execution receipts with Ed25519. Verify the exported JSON with a trusted public key.
+- **Security Lab** is planned.
 
 See the [engineering guide](docs/PHASE_2_ENGINEERING.md) for implementation, tests, and limitations and the [project specification](docs/PROJECT_SPEC.md) for product scope.
 
@@ -21,7 +22,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m app
 ```
 
-The service listens on port 3000 by default. Open `http://localhost:3000/` for the live scanner, `/console#gateway` for enforcement, or `/console#privacy` for Privacy Vault. The API guide is at `/docs` and OpenAPI is at `/openapi.json`.
+The service listens on port 3000 by default. Open `http://localhost:3000/` for the live scanner, `/console#gateway` for enforcement, or `/console#privacy` for Privacy Vault. The receipt verifier is at `/console#shieldproof`. The API guide is at `/docs` and OpenAPI is at `/openapi.json`.
 
 ## Gateway behavior
 
@@ -37,7 +38,7 @@ flowchart LR
     G -->|Block or review| I[Withhold reply]
 ```
 
-Balanced, Strict, and Privacy First are predefined profiles. Risk and category blocks take precedence over review, followed by redaction and allow. The gateway re-inspects redacted content. Its trace records actual invocations and stage timings with no prompt or reply text. Each response carries its own trace, and the app provides no shared history.
+Balanced, Strict, and Privacy First are predefined profiles. Risk and category blocks take precedence over review, followed by redaction and allow. The gateway re-inspects redacted content. Its trace records actual invocations and stage timings with no prompt or reply text. Each executed request carries its own trace and signed receipt. The app provides no shared history.
 
 ## API example
 
@@ -65,10 +66,11 @@ Run `python -m app` on a Python 3.12 service. The entry point binds all interfac
 
 - `PROMPTSHIELD_POLICY_OVERRIDES` sets validated JSON policy overrides at server startup. See the [engineering guide](docs/PHASE_2_ENGINEERING.md#policy-and-enforcement).
 - `PROMPTSHIELD_SECRET_PREFIXES` sets comma-separated literal prefixes for application-specific secrets.
+- `PROMPTSHIELD_SIGNING_KEY_FILE` points to the protected persistent Ed25519 key. When unset, a temporary in-memory key is generated per process. See [ShieldProof deployment and offline verification](docs/SHIELDPROOF.md).
 - `PROMPTSHIELD_PREVIEW_PARENT` optionally allows one exact HTTPS development embedding origin. Leave it unset for production iframe denial.
 
 ## Security limitations
 
-Risk scores are heuristics. New wording, languages, encodings, and credential formats may evade matching, and legitimate text can trigger a finding. Sensitive-data patterns identify candidates. Signed receipts, live provider integration, and comparative benchmarks are future work.
+Risk scores are heuristics. New wording, languages, encodings, and credential formats may evade matching, and legitimate text can trigger a finding. Sensitive-data patterns identify candidates. Live provider integration and comparative benchmarks are future work.
 
 Project code and original illustrations use the [MIT License](LICENSE). Self-hosted fonts use the [SIL Open Font License](app/static/fonts/OFL.txt).

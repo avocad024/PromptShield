@@ -40,6 +40,7 @@ JSON_POST_ROUTES = frozenset({
 })
 REQUEST_WINDOW_SECONDS = 60
 REQUESTS_PER_WINDOW = 120
+BODY_READ_TIMEOUT_SECONDS = 10
 CSP = ("default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
        "form-action 'self'; img-src 'self'; script-src 'self'; style-src 'self'; "
        "connect-src 'self'; font-src 'self'")
@@ -81,6 +82,7 @@ class RequestSafeguards:
                     (b"content-security-policy", preview_csp or CSP.encode()),
                     (b"x-content-type-options", b"nosniff"),
                     (b"referrer-policy", b"no-referrer"),
+                    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
                 ])
                 if preview_csp is None:
                     message["headers"].append((b"x-frame-options", b"DENY"))
@@ -106,8 +108,17 @@ class RequestSafeguards:
                 return
             body = bytearray()
             body_limit = MAX_RECEIPT_BYTES if route == RECEIPT_VERIFY_PATH else MAX_BODY_BYTES
+            deadline = monotonic() + BODY_READ_TIMEOUT_SECONDS
             while True:
-                message = await receive()
+                remaining = deadline - monotonic()
+                try:
+                    if remaining <= 0:
+                        raise TimeoutError
+                    message = await asyncio.wait_for(receive(), timeout=remaining)
+                except TimeoutError:
+                    response = failure(408, "request_timeout", "Request body was not received in time.")
+                    await response(scope, receive, send_secure)
+                    return
                 if message["type"] == "http.disconnect":
                     return
                 chunk = message.get("body", b"")

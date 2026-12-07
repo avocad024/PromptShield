@@ -2,14 +2,16 @@
 
 ## Current product strategy
 
+**Protect. Prove. Measure.**
+
 PromptShield focuses on verifiable AI security through four capabilities.
 
 1. **Intelligent Firewall** enforces inbound and outbound decisions around a model adapter.
 2. **Privacy Vault** detects and redacts sensitive-data candidates and compares the original and sanitized text.
-3. **ShieldProof** will add signed security receipts and explainable replay to the execution trace introduced in Phase 2.
+3. **ShieldProof** signs actual execution traces and supports independent verification with a trusted public key.
 4. **Security Lab** will combine controlled protected-versus-unprotected demonstrations and reproducible evaluation.
 
-Phase 2 implements the firewall, Privacy Vault, and unsigned trace metadata. ShieldProof and Security Lab are planned. The original Attack Replay concept belongs in ShieldProof. Red Team Arena and benchmarks belong in Security Lab. Additional dashboards, Document Shield, and independent modules from the initial brief are outside the current roadmap.
+Phase 2 implemented the firewall, Privacy Vault, and unsigned trace metadata. Phase 3 delivers ShieldProof receipt signing, export, and verification. Security Lab remains planned. The original Attack Replay concept belongs in ShieldProof. Red Team Arena and benchmarks belong in Security Lab. Additional dashboards, Document Shield, and independent modules from the initial brief are outside the current roadmap.
 
 See [the current implementation plan](IMPLEMENTATION_PLAN.md) and [the Phase 2 engineering guide](PHASE_2_ENGINEERING.md).
 

@@ -18,9 +18,10 @@
       <a href="/console#scanner" class="active" aria-current="page"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg> Prompt Scanner</a>
       <a href="/console#gateway"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg> Firewall Gateway</a>
       <a href="/console#privacy"><svg class="icon"><use href="/static/assets/icons.svg#lock"/></svg> Privacy Vault</a>
+      <a href="/console#shieldproof"><svg class="icon"><use href="/static/assets/icons.svg#file"/></svg> ShieldProof</a>
       <a href="/docs"><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> Developer API</a>
       <details class="roadmap"><summary>Planned modules</summary><ul>
-        <li>ShieldProof</li><li>Security Lab</li>
+        <li>Security Lab</li>
       </ul></details>
     </nav>
     <div class="sidebar-end"><img src="/static/assets/guardian.svg" alt="" width="158" height="139"><p>TRUST NOTHING.<br><strong>VERIFY EVERYTHING.</strong></p></div>
@@ -116,6 +117,39 @@
               <div class="empty-state"><strong>Awaiting text</strong><p>Detected values will be replaced with category-specific placeholders.</p></div>
             </div>
             <p class="status-line" data-vault-status role="status"></p>
+          </section>
+        </div>
+      </section>
+      <section id="shieldproof" data-workspace="shieldproof" data-shieldproof hidden>
+        <header class="console-intro">
+          <p class="eyebrow"><span class="led"></span> SIGNED SECURITY RECEIPTS</p>
+          <h1>ShieldProof<span>.</span></h1>
+          <p>Verify a signed execution receipt from the Firewall Gateway. To verify offline or check a receipt signed by a retired key, use its separately trusted public key.</p>
+        </header>
+        <div class="scan-grid">
+          <section class="panel" aria-labelledby="receipt-title">
+            <div class="panel-header"><h2 id="receipt-title"><svg class="icon"><use href="/static/assets/icons.svg#file"/></svg> Receipt to verify</h2><span class="tag">JSON</span></div>
+            <form data-receipt-form autocomplete="off">
+              <label class="sr-only" for="receipt-source">Signed receipt JSON</label>
+              <textarea id="receipt-source" rows="10" spellcheck="false" required placeholder="Paste a ShieldProof receipt…"></textarea>
+              <div class="panel-footer">
+                <label class="receipt-file">Load JSON file <input type="file" accept="application/json,.json" data-receipt-file></label>
+                <button type="submit" class="button button-primary">Verify receipt</button>
+              </div>
+            </form>
+            <p class="status-line" data-receipt-status role="status"></p>
+          </section>
+          <section class="panel results" aria-labelledby="verification-title">
+            <div class="panel-header"><h2 id="verification-title"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg> Verification</h2><span class="tag">ED25519</span></div>
+            <div class="result-body gateway-report">
+              <div class="gateway-verdict" data-verification role="status"><strong>Awaiting receipt</strong><p>Verify against this deployment’s current public key.</p></div>
+              <section>
+                <h3>Current public key</h3>
+                <p data-key-mode>Loading public key…</p>
+                <p class="receipt-fingerprint" data-key-fingerprint></p>
+                <button type="button" class="text-button" data-key-download disabled>Download public key</button>
+              </section>
+            </div>
           </section>
         </div>
       </section>

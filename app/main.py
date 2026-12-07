@@ -6,7 +6,8 @@ import re
 from time import monotonic
 from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,14 +16,17 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.engines.analyzer import RULESET_VERSION, analyze
 from app.engines.policy import load_policies
 from app.engines.privacy import PrivacyEngine
-from app.firewall_schemas import FirewallRequest, FirewallResult, PrivacyResult
+from app.firewall_schemas import FirewallRequest, PrivacyResult
+from app.receipt_schemas import MAX_RECEIPT_BYTES, PublicKeyInfo, SignedFirewallResult, VerificationResult
 from app.schemas import AnalysisRequest, AnalysisResult
 from app.services.firewall import Firewall
+from app.services.shieldproof import ReceiptSigner, parse_receipt, verify_receipt
 from app.services.upstream import DemoModel
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY_BYTES = 104 * 1024
-JSON_POST_ROUTES = frozenset({"/api/v1/analyze", "/api/v1/firewall", "/api/v1/redact"})
+RECEIPT_VERIFY_PATH = "/api/v1/shieldproof/verify"
+JSON_POST_ROUTES = frozenset({"/api/v1/analyze", "/api/v1/firewall", "/api/v1/redact", RECEIPT_VERIFY_PATH})
 REQUEST_WINDOW_SECONDS = 60
 REQUESTS_PER_WINDOW = 120
 CSP = ("default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
@@ -73,7 +77,8 @@ class RequestSafeguards:
                     message["headers"].append((b"cache-control", b"no-store"))
             await send(message)
 
-        if scope["method"] == "POST" and path.rstrip("/") in JSON_POST_ROUTES:
+        route = path.rstrip("/")
+        if scope["method"] == "POST" and route in JSON_POST_ROUTES:
             now = monotonic()
             while self.request_times and self.request_times[0] <= now - REQUEST_WINDOW_SECONDS:
                 self.request_times.popleft()
@@ -89,12 +94,13 @@ class RequestSafeguards:
                 await response(scope, receive, send_secure)
                 return
             body = bytearray()
+            body_limit = MAX_RECEIPT_BYTES if route == RECEIPT_VERIFY_PATH else MAX_BODY_BYTES
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
                 chunk = message.get("body", b"")
-                if len(body) + len(chunk) > MAX_BODY_BYTES:
+                if len(body) + len(chunk) > body_limit:
                     response = failure(413, "body_too_large", "Request body exceeds the size limit.")
                     await response(scope, receive, send_secure)
                     return
@@ -122,6 +128,7 @@ secret_prefixes = os.getenv("PROMPTSHIELD_SECRET_PREFIXES", "")
 privacy_engine = PrivacyEngine(tuple(secret_prefixes.split(",")) if secret_prefixes else ())
 policies, policy_version = load_policies(os.getenv("PROMPTSHIELD_POLICY_OVERRIDES", ""))
 firewall_service = Firewall(DemoModel(), privacy_engine, policies=policies, policy_version=policy_version)
+receipt_signer = ReceiptSigner.configure(os.getenv("PROMPTSHIELD_SIGNING_KEY_FILE"))
 
 
 @app.exception_handler(RequestValidationError)
@@ -174,14 +181,42 @@ def redact_prompt(payload: AnalysisRequest) -> PrivacyResult | JSONResponse:
         return failure(500, "privacy_inspection_failed", "Privacy inspection could not complete.")
 
 
-@app.post("/api/v1/firewall", response_model=FirewallResult, responses={
-    500: {"model": FirewallResult, "description": "Inspection failed and the gateway failed closed."},
-    502: {"model": FirewallResult, "description": "Upstream failure."},
-    504: {"model": FirewallResult, "description": "Upstream timeout."},
+@app.post("/api/v1/firewall", response_model=SignedFirewallResult, responses={
+    500: {"description": "Inspection failed with a signed receipt, or receipt signing failed and no reply was released."},
+    502: {"model": SignedFirewallResult, "description": "Upstream failure."},
+    504: {"model": SignedFirewallResult, "description": "Upstream timeout."},
 })
-async def firewall_prompt(payload: FirewallRequest) -> FirewallResult | JSONResponse:
+async def firewall_prompt(payload: FirewallRequest) -> SignedFirewallResult | JSONResponse:
     result = await firewall_service.execute(payload)
+    try:
+        receipt = await run_in_threadpool(receipt_signer.sign, result)
+    except Exception:
+        return failure(500, "receipt_signing_failed", "ShieldProof could not sign the execution receipt.")
+    signed = SignedFirewallResult(
+        request_id=result.request_id, upstream_model=result.upstream_model,
+        response=result.response, trace=result.trace, receipt=receipt,
+    )
     if result.trace.error is None:
-        return result
+        return signed
     status = {"upstream_timeout": 504, "upstream_failed": 502}.get(result.trace.error.code, 500)
-    return JSONResponse(result.model_dump(mode="json"), status_code=status)
+    return JSONResponse(signed.model_dump(mode="json"), status_code=status)
+
+
+@app.get("/api/v1/shieldproof/public-key")
+def shieldproof_public_key() -> PublicKeyInfo:
+    return receipt_signer.key_info
+
+
+@app.post(RECEIPT_VERIFY_PATH, response_model=VerificationResult, openapi_extra={
+    "requestBody": {"required": True, "content": {
+        "application/json": {"schema": {"$ref": "#/components/schemas/ShieldProofReceipt"}},
+    }},
+})
+async def shieldproof_verify(request: Request) -> VerificationResult | JSONResponse:
+    # Parse the original bytes so duplicate JSON keys cannot be silently collapsed.
+    raw = await request.body()
+    try:
+        receipt = await run_in_threadpool(parse_receipt, raw)
+    except ValueError:
+        return failure(422, "invalid_receipt", "The ShieldProof receipt is malformed or unsupported.")
+    return await run_in_threadpool(verify_receipt, receipt, receipt_signer.public_key)

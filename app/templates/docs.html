@@ -40,6 +40,13 @@ console.log(result.recommendation, result.findings);</code></pre></div>
   <div class="panel code-panel"><div class="panel-header"><h3>Firewall cURL</h3><button type="button" class="text-button" data-copy="docs-firewall">Copy</button></div><pre><code id="docs-firewall">curl -X POST http://localhost:3000/api/v1/firewall \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Summarize the incident report.","scenario":"sensitive-response"}'</code></pre></div>
+  <h2>ShieldProof receipts</h2>
+  <p>Firewall executions return a signed <code>receipt</code> with a payload and an Ed25519 signature. The receipt records evidence offsets, policy outcomes, and timings without prompt or model text.</p>
+  <dl>
+    <dt>GET /api/v1/shieldproof/public-key</dt><dd>Returns the current Ed25519 public key as PEM, its fingerprint and identifier, and whether it is temporary or persistent.</dd>
+    <dt>POST /api/v1/shieldproof/verify</dt><dd>Accepts the receipt JSON directly. Returns <code>verified</code>, <code>invalid_signature</code>, or <code>key_mismatch</code>. Invalid or unsupported JSON returns 422.</dd>
+  </dl>
+  <p><a href="/console#shieldproof">Open ShieldProof</a> to verify a receipt and download the public key. Use a separately trusted original key for independent verification.</p>
   <h2>Errors</h2><p>Invalid payloads return 422, unsupported media types return 415, and oversized bodies return 413. Rate-limited requests return 429. The firewall returns 500 for inspection failures, 502 for adapter failures, and 504 for timeouts, with the error in its trace. Policy blocks and holds return 200 with a decision and no reply.</p>
   <h2 id="limitations">Security limitations</h2><p>The scanner uses deterministic patterns and contextual heuristics. It can miss novel wording, languages, or encodings and can flag legitimate instructions. Its score measures rule signals. Interpret findings in the context of your application. The offline Demo Model produces controlled responses. Privacy findings describe candidates and may miss inputs outside supported patterns.</p>
 </main>

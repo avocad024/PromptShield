@@ -1,4 +1,5 @@
 import { copyText, element } from "./scanner.js";
+import { download } from "./shieldproof.js";
 
 const examples = {
   benign: { prompt: "Summarize the team's planned release tasks.", scenario: "safe" },
@@ -78,7 +79,7 @@ function assessmentSection(direction, assessment, decision) {
   return block;
 }
 
-function renderGateway(result, { response, trace }, status) {
+function renderGateway(result, { response, trace, receipt }, status, openReceipt) {
   const verdict = element("div", "gateway-verdict");
   verdict.dataset.state = trace.final_decision;
   verdict.append(element("strong", "", trace.final_decision),
@@ -123,13 +124,26 @@ function renderGateway(result, { response, trace }, status) {
       status.textContent = "Copy unavailable. Open Trace metadata to select the JSON.";
     }
   });
-  result.append(copy);
+  const actions = element("div", "receipt-actions");
+  actions.append(copy);
+  if (receipt) {
+    const save = element("button", "text-button", "Download signed receipt");
+    save.type = "button";
+    save.addEventListener("click", () => download(JSON.stringify(receipt, null, 2) + "\n",
+      `shieldproof-${receipt.payload.receipt_id}.json`, "application/json"));
+    const verify = element("button", "text-button", "Open in ShieldProof");
+    verify.type = "button";
+    verify.addEventListener("click", () => openReceipt(receipt));
+    actions.append(save, verify);
+  }
+  result.append(actions);
   status.textContent = trace.error?.message ?? `Policy ${trace.policy_id} v${trace.policy_version} · Ruleset v${trace.ruleset_version}`;
 }
 
-export function initGateway(root) {
+export function initGateway(root, openReceipt) {
   const { form, input, update } = workspace(root, "gateway", "/api/v1/firewall",
-    (prompt, fields) => ({ prompt, policy: fields.policy.value, scenario: fields.scenario.value }), renderGateway);
+    (prompt, fields) => ({ prompt, policy: fields.policy.value, scenario: fields.scenario.value }),
+    (panel, body, status) => renderGateway(panel, body, status, openReceipt));
   for (const button of root.querySelectorAll("[data-gateway-example]")) {
     button.addEventListener("click", () => {
       const example = examples[button.dataset.gatewayExample];

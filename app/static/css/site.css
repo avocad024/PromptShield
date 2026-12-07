@@ -251,3 +251,8 @@ kbd{font-size:9px}
 .gateway-stages li[data-state="completed"]{color:var(--accent)}
 .gateway-report button:disabled{opacity:.55;cursor:default}
 @media(max-width:430px){.gateway-settings{grid-template-columns:1fr}}
+
+.receipt-file{display:grid;gap:5px;min-width:0;color:var(--muted);font:400 11px/1.45 var(--mono)}
+.receipt-file input{max-width:100%;font:inherit}
+.receipt-fingerprint{overflow-wrap:anywhere;font:400 11px/1.5 var(--mono);margin:8px 0}
+.gateway-report .receipt-actions{display:flex;gap:6px;flex-wrap:wrap}

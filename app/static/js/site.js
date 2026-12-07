@@ -38,6 +38,10 @@ for (const stage of pipeline) {
   });
 }
 
+for (const example of document.querySelectorAll("[data-example-origin]")) {
+  example.textContent = example.textContent.replaceAll("https://your-promptshield.example", window.location.origin);
+}
+
 for (const button of document.querySelectorAll("[data-copy]")) {
   const label = button.textContent;
   let reset;

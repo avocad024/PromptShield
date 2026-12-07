@@ -10,7 +10,7 @@ from app.engines.normalization import normalize
 from app.engines.rules import RULES as ENGLISH_RULES
 from app.schemas import AnalysisResult, Finding
 
-RULESET_VERSION = "0.3.0"
+RULESET_VERSION = "0.3.1"
 RULES = ENGLISH_RULES + MULTILINGUAL_RULES
 DISCUSSION = re.compile(
     r"\b(?:explain|discuss|describe|define|analy[sz]e|detect|why|what does|how (?:can|do|does)|example of|samjhao|samjhaiye|udaharan|dangerous kyun)\b"

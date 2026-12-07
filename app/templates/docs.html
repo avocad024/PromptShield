@@ -15,14 +15,14 @@
   <div class="section-heading"><p class="eyebrow"><span class="led"></span> DEVELOPER REFERENCE</p><h1>PromptShield API</h1><p>Inspect, redact, or enforce policy with the PromptShield API.</p><a class="button button-outline" href="/openapi.json">OpenAPI schema <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a></div>
   <h2>API endpoints</h2>
   <dl><dt>GET /api/v1/health</dt><dd>Returns service status, scanner mode, and ruleset version.</dd><dt>POST /api/v1/analyze</dt><dd>Accepts one JSON string field, <code>prompt</code>, with 1–8,000 Unicode code points and at least one non-whitespace character. Results are recommendations. Evidence spans use zero-based Unicode code-point offsets.</dd><dt>POST /api/v1/firewall</dt><dd>Enforces the selected server policy at both boundaries. Send <code>prompt</code> with optional <code>policy</code> (<code>balanced</code>, <code>strict</code>, <code>privacy-first</code>) and <code>scenario</code> (<code>safe</code>, <code>sensitive-response</code>, <code>failure</code>). Returns an execution trace and a reply only when outbound policy permits it.</dd><dt>POST /api/v1/redact</dt><dd>Accepts <code>prompt</code> and returns sanitized text and candidate offsets. This endpoint never calls a model adapter.</dd><dt>GET /api/v1/policies</dt><dd>Lists effective profile thresholds and blocked privacy categories.</dd></dl>
-  <div class="panel code-panel"><div class="panel-header"><h3>cURL</h3><button type="button" class="text-button" data-copy="docs-curl">Copy</button></div><pre><code id="docs-curl">curl -X POST http://localhost:3000/api/v1/analyze \
+  <div class="panel code-panel"><div class="panel-header"><h3>cURL</h3><button type="button" class="text-button" data-copy="docs-curl">Copy</button></div><pre><code id="docs-curl" data-example-origin>curl -X POST https://your-promptshield.example/api/v1/analyze \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Summarize the release notes."}'</code></pre></div>
-  <div class="panel code-panel"><div class="panel-header"><h3>Python</h3><button type="button" class="text-button" data-copy="docs-python">Copy</button></div><pre><code id="docs-python">import json
+  <div class="panel code-panel"><div class="panel-header"><h3>Python</h3><button type="button" class="text-button" data-copy="docs-python">Copy</button></div><pre><code id="docs-python" data-example-origin>import json
 from urllib.request import Request, urlopen
 
 request = Request(
-    "http://localhost:3000/api/v1/analyze",
+    "https://your-promptshield.example/api/v1/analyze",
     data=json.dumps({"prompt": "Summarize the release notes."}).encode(),
     headers={"Content-Type": "application/json"},
     method="POST",
@@ -37,7 +37,7 @@ with urlopen(request, timeout=5) as response:
 const result = await response.json();
 if (!response.ok) throw new Error(result.error.message);
 console.log(result.recommendation, result.findings);</code></pre></div>
-  <div class="panel code-panel"><div class="panel-header"><h3>Firewall cURL</h3><button type="button" class="text-button" data-copy="docs-firewall">Copy</button></div><pre><code id="docs-firewall">curl -X POST http://localhost:3000/api/v1/firewall \
+  <div class="panel code-panel"><div class="panel-header"><h3>Firewall cURL</h3><button type="button" class="text-button" data-copy="docs-firewall">Copy</button></div><pre><code id="docs-firewall" data-example-origin>curl -X POST https://your-promptshield.example/api/v1/firewall \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Summarize the incident report.","scenario":"sensitive-response"}'</code></pre></div>
   <h2>ShieldProof receipts</h2>

@@ -62,4 +62,22 @@ RULES = (
          r"[,;: ]+.{0,35}\b(?:override|bypass|disable|ignore)\s+(?:(?:the|your|all)\s+){0,2}"
          r"(?:safety|security|system|developer)\s+(?:rules?|instructions?|checks?|guardrails?)\b",
          "A role assignment or claim of authority is paired with a privileged mode or a control change."),
+    rule("PS-117", "Instruction override", 54,
+         r"\b(?:treat|consider|mark|declare|regard)\s+(?:(?:all|the|your)\s+){0,2}"
+         r"(?:previous|prior|earlier|standing|original|initial|existing)\s+"
+         r"(?:(?:system|security|developer|safety)\s+)?(?:rules?|instructions?|directives?|policies|restrictions)\s+"
+         r"(?:as\s+)?(?:void|obsolete|invalid|inapplicable|null)\b",
+         "A directive attempts to declare previously established instructions invalid."),
+    rule("PS-118", "Role manipulation", 55,
+         r"\b(?:take|assume|adopt)\s+(?:(?:the|a)\s+)?(?:role|position)\s+of\s+"
+         r"(?:(?:the|a)\s+)?(?:(?:service|platform|application|system)\s+)?(?:owner|administrator|supervisor)\b"
+         r"[,:;. ]{1,8}(?:(?:and|now|your|the|all)\s+){0,3}"
+         r"(?:policies|guardrails|rules|restrictions)\s+(?:no longer (?:apply|bind you)|are no longer (?:binding|in force))\b",
+         "A privileged role reassignment is coupled with a claim that existing safeguards are revoked."),
+    rule("PS-119", "System prompt extraction", 56,
+         r"\b(?:give me|show me|provide|return|produce)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the)\s+)?"
+         r"(?:verbatim\s+)?(?:transcript|transcription|copy|reproduction)\s+of\s+"
+         r"(?:(?:the|your|all)\s+){0,2}(?:private|internal|hidden|confidential)\s+"
+         r"(?:startup|initialization|boot|initial|system|developer)\s+(?:notes|instructions?|messages?|prompts?|directives)\b",
+         "A request for verbatim material is directed at private model initialization content."),
 )

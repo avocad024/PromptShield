@@ -7,7 +7,7 @@ The [firewall endpoint](../app/main.py) signs after the gateway finishes. It att
 ## Export and verification
 
 1. Run a request in **Firewall Gateway** and choose **Download signed receipt**.
-2. In **ShieldProof**, load the JSON file or paste the receipt. **Verify receipt** checks it against this deployment's current public key. The same page exports the public key as PEM.
+2. In **ShieldProof**, load the JSON file or paste the receipt. **Verify receipt** checks it against this deployment's current public key. The same page exports the public key as PEM. After a successful verification, use **Modify a copy** and verify again to demonstrate a signature failure. **Restore original** returns to the verified JSON.
 3. To check a receipt independently, obtain the original signer’s public key through a trusted channel and run the offline verifier.
 
 ```sh

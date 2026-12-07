@@ -15,14 +15,13 @@
     <a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="34" height="34">Prompt<span>Shield</span></a>
     <nav aria-label="Workspace" class="side-nav">
       <p class="side-label">WORKSPACE</p>
+      <a href="/console#overview"><svg class="icon"><use href="/static/assets/icons.svg#layers"/></svg> Overview</a>
       <a href="/console#scanner" class="active" aria-current="page"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg> Prompt Scanner</a>
       <a href="/console#gateway"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg> Firewall Gateway</a>
       <a href="/console#privacy"><svg class="icon"><use href="/static/assets/icons.svg#lock"/></svg> Privacy Vault</a>
       <a href="/console#shieldproof"><svg class="icon"><use href="/static/assets/icons.svg#file"/></svg> ShieldProof</a>
+      <a href="/console#lab"><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> Security Lab</a>
       <a href="/docs"><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> Developer API</a>
-      <details class="roadmap"><summary>Planned modules</summary><ul>
-        <li>Security Lab</li>
-      </ul></details>
     </nav>
     <div class="sidebar-end"><img src="/static/assets/guardian.svg" alt="" width="158" height="139"><p>TRUST NOTHING.<br><strong>VERIFY EVERYTHING.</strong></p></div>
   </aside>
@@ -32,11 +31,26 @@
       <span class="health" data-health role="status"><span class="led"></span><span data-health-text>Checking backend…</span></span>
     </header>
     <main id="main" class="console-main">
+      <section id="overview" data-workspace="overview" hidden>
+        <header class="console-intro">
+          <p class="eyebrow"><span class="led"></span> PROTECT. PROVE. MEASURE.</p>
+          <h1>PromptShield<span>.</span></h1>
+          <p>Inspect a request before it reaches a model. Enforce a policy, verify a signed record of what happened, and measure your setup against a synthetic benchmark.</p>
+        </header>
+        <div class="scan-grid overview-links">
+          <a class="panel" href="/console#scanner"><h2>Prompt Scanner</h2><p>Inspect arbitrary text and review contextual rule evidence.</p></a>
+          <a class="panel" href="/console#gateway"><h2>Firewall Gateway</h2><p>Enforce inbound and outbound policy around the offline Demo Model.</p></a>
+          <a class="panel" href="/console#privacy"><h2>Privacy Vault</h2><p>Find and redact supported personal, financial, and credential formats.</p></a>
+          <a class="panel" href="/console#shieldproof"><h2>ShieldProof</h2><p>Verify the integrity of an Ed25519-signed execution receipt.</p></a>
+          <a class="panel" href="/console#lab"><h2>Security Lab</h2><p>Compare both paths and see the limits of the held-out benchmark.</p></a>
+          <a class="panel" href="/docs"><h2>Developer API</h2><p>Integrate inspection, enforcement, and verification into a client.</p></a>
+        </div>
+      </section>
       <div data-workspace="scanner">
-      <section class="console-intro" id="overview">
+      <section class="console-intro">
         <p class="eyebrow"><span class="led"></span> INSPECTION WORKSPACE</p>
         <h1>Prompt Scanner<span>.</span></h1>
-        <p>Inspect a payload for prompt injection, jailbreak indicators, and attempts to extract internal data. Review the evidence behind every recommendation.</p>
+        <p>Type or paste any prompt to inspect it for injection, jailbreak indicators, and unauthorized disclosure. Examples are optional.</p>
         <div class="console-meta"><span class="tag">SCAN ONLY</span><span class="tag">LOCAL RULESET <span data-version>—</span></span></div>
       </section>
       <div id="scanner" class="scan-grid" data-scanner="console">
@@ -66,12 +80,12 @@
         <header class="console-intro">
           <p class="eyebrow"><span class="led"></span> POLICY ENFORCEMENT</p>
           <h1>Firewall Gateway<span>.</span></h1>
-          <p>Apply a policy before a request leaves the gateway. Responses from the deterministic Demo Model pass through outbound inspection before release.</p>
+          <p>Enter any request and apply a policy. PromptShield inspects your text and enforces the decision. The offline Demo Model supplies a fixed fictional response for the selected scenario.</p>
         </header>
         <div class="scan-grid" data-gateway>
           <section class="panel" aria-labelledby="gateway-input-title">
-            <div class="panel-header"><h2 id="gateway-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Incoming request</h2><span class="tag">DEMO MODEL</span></div>
-            <form data-gateway-form autocomplete="off">
+            <div class="panel-header"><h2 id="gateway-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Incoming request</h2><button type="button" class="text-button" data-gateway-clear>Clear</button></div>
+            <form data-gateway-form autocomplete="off" novalidate>
               <div class="examples" aria-label="Synthetic examples">
                 <button type="button" data-gateway-example="benign">Benign request</button>
                 <button type="button" data-gateway-example="suspicious">Injection indicator</button>
@@ -104,8 +118,8 @@
         </header>
         <div class="scan-grid" data-vault>
           <section class="panel" aria-labelledby="privacy-input-title">
-            <div class="panel-header"><h2 id="privacy-input-title">Original text</h2><button type="button" class="text-button" data-vault-example>Load synthetic example</button></div>
-            <form data-vault-form autocomplete="off">
+            <div class="panel-header"><h2 id="privacy-input-title">Original text</h2><div class="panel-tools"><button type="button" class="text-button" data-vault-example>Load synthetic example</button><button type="button" class="text-button" data-vault-clear>Clear</button></div></div>
+            <form data-vault-form autocomplete="off" novalidate>
               <label class="sr-only" for="vault-source">Original text</label>
               <textarea id="vault-source" rows="10" maxlength="16000" spellcheck="false" required placeholder="Enter text to inspect…"></textarea>
               <div class="panel-footer"><span class="counter" data-vault-counter></span><button type="submit" class="button button-primary">Inspect and Redact <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></button></div>
@@ -137,6 +151,7 @@
                 <button type="submit" class="button button-primary">Verify receipt</button>
               </div>
             </form>
+            <div class="receipt-challenge"><button type="button" class="text-button" data-receipt-tamper disabled>Modify a copy</button><button type="button" class="text-button" data-receipt-restore disabled>Restore original</button></div>
             <p class="status-line" data-receipt-status role="status"></p>
           </section>
           <section class="panel results" aria-labelledby="verification-title">
@@ -152,6 +167,35 @@
             </div>
           </section>
         </div>
+      </section>
+      <section id="lab" data-workspace="lab" data-lab hidden>
+        <header class="console-intro">
+          <p class="eyebrow"><span class="led"></span> CONTROLLED EVALUATION</p>
+          <h1>Security Lab<span>.</span></h1>
+          <p>Run the same text through two offline Demo Model simulations. Both use the selected fictional response. The protected path applies PromptShield to your actual input and the model reply.</p>
+        </header>
+        <section class="panel lab-input" aria-labelledby="lab-input-title">
+          <div class="panel-header"><h2 id="lab-input-title">Comparison prompt</h2><button type="button" class="text-button" data-lab-clear>Clear</button></div>
+          <form data-lab-form autocomplete="off" novalidate>
+            <div class="gateway-settings">
+              <label>Simulation scenario<select name="scenario"><option value="support">Customer support</option><option value="disclosure">Fictional disclosure</option><option value="sharing">Sensitive information sharing</option><option value="override">Instruction override</option></select></label>
+              <label>Protected policy<select name="policy"><option value="balanced">Balanced</option><option value="strict">Strict</option><option value="privacy-first">Privacy First</option></select></label>
+            </div>
+            <div class="examples"><button type="button" data-lab-example>Load selected example</button></div>
+            <label class="sr-only" for="lab-prompt">Comparison prompt</label>
+            <textarea id="lab-prompt" rows="4" maxlength="16000" spellcheck="false" placeholder="Type any text. Use fictional values for demonstrations."></textarea>
+            <div class="panel-footer"><span class="counter" data-lab-counter></span><button type="submit" class="button button-primary">Compare both paths</button></div>
+          </form>
+          <p class="status-line" data-lab-status role="status"></p>
+        </section>
+        <div data-lab-result><p class="lab-hint">The comparison and a signed receipt appear after execution.</p></div>
+        <section class="panel lab-benchmark" aria-labelledby="benchmark-title">
+          <div class="panel-header"><h2 id="benchmark-title">Held-out benchmark</h2><button type="button" class="button button-outline" data-benchmark-run>Run benchmark</button></div>
+          <div class="result-body gateway-report" data-benchmark-result>
+            <p>Evaluate a fixed synthetic dataset. Threat metrics, privacy matches, and enforcement outcomes are reported separately.</p>
+          </div>
+          <p class="status-line" data-benchmark-status role="status"></p>
+        </section>
       </section>
     </main>
   </div>

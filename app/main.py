@@ -1,4 +1,5 @@
 """PromptShield's HTTP interface."""
+import asyncio
 from collections import deque
 import os
 from pathlib import Path
@@ -11,22 +12,30 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.engines.analyzer import RULESET_VERSION, analyze
 from app.engines.policy import load_policies
 from app.engines.privacy import PrivacyEngine
-from app.firewall_schemas import FirewallRequest, PrivacyResult
+from app.firewall_schemas import FirewallRequest, FirewallResult, PrivacyResult
 from app.receipt_schemas import MAX_RECEIPT_BYTES, PublicKeyInfo, SignedFirewallResult, VerificationResult
 from app.schemas import AnalysisRequest, AnalysisResult
+from app.services.benchmark import run_benchmark
 from app.services.firewall import Firewall
+from app.services.lab import LabComparison, LabRequest, SecurityLab
 from app.services.shieldproof import ReceiptSigner, parse_receipt, verify_receipt
 from app.services.upstream import DemoModel
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY_BYTES = 104 * 1024
 RECEIPT_VERIFY_PATH = "/api/v1/shieldproof/verify"
-JSON_POST_ROUTES = frozenset({"/api/v1/analyze", "/api/v1/firewall", "/api/v1/redact", RECEIPT_VERIFY_PATH})
+LAB_COMPARE_PATH = "/api/v1/lab/compare"
+LAB_BENCHMARK_PATH = "/api/v1/lab/benchmark"
+JSON_POST_ROUTES = frozenset({
+    "/api/v1/analyze", "/api/v1/firewall", "/api/v1/redact", RECEIPT_VERIFY_PATH,
+    LAB_COMPARE_PATH, LAB_BENCHMARK_PATH,
+})
 REQUEST_WINDOW_SECONDS = 60
 REQUESTS_PER_WINDOW = 120
 CSP = ("default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
@@ -128,6 +137,7 @@ secret_prefixes = os.getenv("PROMPTSHIELD_SECRET_PREFIXES", "")
 privacy_engine = PrivacyEngine(tuple(secret_prefixes.split(",")) if secret_prefixes else ())
 policies, policy_version = load_policies(os.getenv("PROMPTSHIELD_POLICY_OVERRIDES", ""))
 firewall_service = Firewall(DemoModel(), privacy_engine, policies=policies, policy_version=policy_version)
+security_lab = SecurityLab(privacy_engine, policies, policy_version)
 receipt_signer = ReceiptSigner.configure(os.getenv("PROMPTSHIELD_SIGNING_KEY_FILE"))
 
 
@@ -153,7 +163,7 @@ def documentation() -> FileResponse:
 
 @app.get("/api/v1/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "mode": "scanner", "ruleset_version": RULESET_VERSION}
+    return {"status": "ok", "mode": "scanner", "ruleset_version": RULESET_VERSION, "upstream_model": "Demo Model"}
 
 
 @app.post("/api/v1/analyze", response_model=AnalysisResult)
@@ -189,13 +199,9 @@ def redact_prompt(payload: AnalysisRequest) -> PrivacyResult | JSONResponse:
 async def firewall_prompt(payload: FirewallRequest) -> SignedFirewallResult | JSONResponse:
     result = await firewall_service.execute(payload)
     try:
-        receipt = await run_in_threadpool(receipt_signer.sign, result)
+        signed = await sign_execution(result)
     except Exception:
         return failure(500, "receipt_signing_failed", "ShieldProof could not sign the execution receipt.")
-    signed = SignedFirewallResult(
-        request_id=result.request_id, upstream_model=result.upstream_model,
-        response=result.response, trace=result.trace, receipt=receipt,
-    )
     if result.trace.error is None:
         return signed
     status = {"upstream_timeout": 504, "upstream_failed": 502}.get(result.trace.error.code, 500)
@@ -220,3 +226,31 @@ async def shieldproof_verify(request: Request) -> VerificationResult | JSONRespo
     except ValueError:
         return failure(422, "invalid_receipt", "The ShieldProof receipt is malformed or unsupported.")
     return await run_in_threadpool(verify_receipt, receipt, receipt_signer.public_key)
+
+
+async def sign_execution(result: FirewallResult) -> SignedFirewallResult:
+    receipt = await run_in_threadpool(receipt_signer.sign, result)
+    return SignedFirewallResult(
+        request_id=result.request_id, upstream_model=result.upstream_model,
+        response=result.response, trace=result.trace, receipt=receipt,
+    )
+
+
+@app.post(LAB_COMPARE_PATH, response_model=LabComparison)
+async def lab_compare(payload: LabRequest) -> LabComparison | JSONResponse:
+    try:
+        baseline, protected, duration = await security_lab.compare(payload)
+        signed = await sign_execution(protected)
+    except Exception:
+        return failure(500, "comparison_failed", "The offline comparison could not complete.")
+    return LabComparison(baseline=baseline, protected=signed, protected_duration_ms=duration)
+
+
+class BenchmarkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+@app.post(LAB_BENCHMARK_PATH)
+def lab_benchmark(payload: BenchmarkRequest) -> dict:
+    # The synchronous route runs the fixed suite in a worker thread.
+    return asyncio.run(run_benchmark())

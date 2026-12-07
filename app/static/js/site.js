@@ -1,12 +1,14 @@
 import { copyText, initScanner } from "./scanner.js";
 import { initGateway, initVault } from "./gateway.js";
 import { initShieldProof } from "./shieldproof.js";
+import { initLab } from "./lab.js";
 
 document.querySelectorAll("[data-scanner]").forEach(initScanner);
 const shieldProof = document.querySelector("[data-shieldproof]");
 const openReceipt = shieldProof ? initShieldProof(shieldProof) : null;
 document.querySelectorAll("[data-gateway]").forEach((root) => initGateway(root, openReceipt));
 document.querySelectorAll("[data-vault]").forEach(initVault);
+document.querySelectorAll("[data-lab]").forEach((root) => initLab(root, openReceipt));
 
 const mobileToggle = document.querySelector(".mobile-toggle");
 const menu = document.querySelector(".topnav");
@@ -72,7 +74,9 @@ if (sidebarToggle) {
   });
   const workspaces = [...document.querySelectorAll("[data-workspace]")];
   const updateSection = () => {
-    const selected = workspaces.find(({ dataset }) => `#${dataset.workspace}` === location.hash)?.dataset.workspace ?? "scanner";
+    const match = workspaces.find(({ dataset }) => `#${dataset.workspace}` === location.hash);
+    if (!match && location.hash) return;
+    const selected = match?.dataset.workspace ?? "scanner";
     for (const workspace of workspaces) workspace.hidden = selected !== workspace.dataset.workspace;
     for (const link of sidebar.querySelectorAll('a[href^="/console#"]')) {
       const active = link.hash === `#${selected}`;
@@ -80,6 +84,7 @@ if (sidebarToggle) {
       if (active) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
     }
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
   addEventListener("hashchange", updateSection);
   mobile.addEventListener("change", syncSidebar);

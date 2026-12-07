@@ -1,20 +1,55 @@
 # PromptShield
 
-**Inspect. Detect. Defend.**
+**Protect. Prove. Measure.**
 
-PromptShield is an AI application firewall with explainable risk assessments, server-side policies, and per-request execution traces. The offline **Demo Model** makes the gateway runnable without a provider account.
+An AI application can pass untrusted text from support chats, documents, or tools straight to a language model. The model might interpret that text as instructions or return contact details that should stay private. PromptShield sits on both sides of the model call so developers can enforce a policy, see the evidence, and verify a signed record of what happened.
 
-- **Prompt Scanner** identifies heuristic risk and evidence without forwarding the request.
-- **Intelligent Firewall** applies inbound and outbound policies. Blocked and held requests never invoke the model adapter.
-- **Privacy Vault** detects sensitive-data candidates and compares original and sanitized text.
-- **ShieldProof** signs execution receipts with Ed25519. Verify the exported JSON with a trusted public key.
-- **Security Lab** is planned.
+A support team can send a customer's message through the gateway, hold suspicious requests, redact an email before forwarding, and check the reply again before release. The offline demo runs the same security pipeline around an adapter with fixed fictional responses.
 
-See the [engineering guide](docs/PHASE_2_ENGINEERING.md) for implementation, tests, and limitations and the [project specification](docs/PROJECT_SPEC.md) for product scope.
+## What ships
+
+| Capability | What you can do |
+| --- | --- |
+| **Prompt Scanner** | Type any text and inspect the score, rule explanations, and highlighted evidence. |
+| **Intelligent Firewall** | Enforce Balanced, Strict, or Privacy First policy before and after the model call. |
+| **Privacy Vault** | Inspect and redact common sensitive formats, including supported Indian PAN, Aadhaar, and UPI candidates. |
+| **ShieldProof** | Download an Ed25519-signed execution receipt and verify it with a trusted public key. |
+| **Security Lab** | Enter custom text, compare two actual offline paths, and run a fixed held-out benchmark. |
+
+Targeted rules cover English, Hindi in Devanagari, Hinglish in Latin script, and mixed-script examples. Privacy findings are evaluated separately from threat intent. ShieldProof receipts contain sanitized execution metadata, including the actual invocation count and measured stage durations.
+
+```mermaid
+flowchart LR
+    A[Application request] --> B[Inbound threat and privacy inspection]
+    B --> C{Inbound policy}
+    C -->|Block or review| R[Signed execution receipt]
+    C -->|Allow or redact| D[Model adapter]
+    D --> E[Outbound threat and privacy inspection]
+    E --> F{Outbound policy}
+    F -->|Allow or redact| G[Released reply]
+    F -->|Block or review| R
+    G --> R
+```
+
+**Stack.** Python 3.12, FastAPI, Pydantic, Uvicorn, Cryptography, and vanilla HTML, CSS, and JavaScript. The demo uses no database, GPU, account, or paid API.
+
+## Verified benchmark
+
+Ruleset `0.3.0` evaluated **60 held-out synthetic cases** on 7 December 2026 at 13:40 IST. These results describe the fixed fixture, not general security effectiveness.
+
+| Suite | Result |
+| --- | --- |
+| Threat detection (46) | 18 true positives, 23 true negatives, 0 false positives, 5 false negatives |
+| Threat metrics | 100% precision, 78.3% recall, 0% false-positive rate, 87.8% F1 |
+| Threat inspection latency | 0.078 ms mean, 0.041 ms median, 0.164 ms nearest-rank P95 on the test machine |
+| Privacy (8) | 8 exact category matches |
+| Enforcement (6) | 6 expected decisions and adapter call counts |
+
+The earlier ruleset `0.2.0` detected 8 of 23 labeled threats on the same fixture. The new ruleset detected 18 of 23. The [measured result](docs/BENCHMARK_RESULTS.json) includes misses and language breakdowns. Run `.venv/bin/python -m scripts.run_benchmark` to reproduce the evaluation. The [engineering guide](docs/PHASE_4_ENGINEERING.md) describes labels, metrics, and limitations.
 
 ## Run locally
 
-Requires Python 3.12. Run these commands from the repository root.
+From the repository root with Python 3.12:
 
 ```sh
 python3.12 -m venv .venv
@@ -22,35 +57,41 @@ python3.12 -m venv .venv
 .venv/bin/python -m app
 ```
 
-The service listens on port 3000 by default. Open `http://localhost:3000/` for the live scanner, `/console#gateway` for enforcement, or `/console#privacy` for Privacy Vault. The receipt verifier is at `/console#shieldproof`. The API guide is at `/docs` and OpenAPI is at `/openapi.json`.
+The app binds to `0.0.0.0:3000` by default. Open `http://localhost:3000/` for the landing page, `/console#gateway` for enforcement, `/console#lab` for Security Lab, or `/docs` for the developer reference. `/openapi.json` serves the generated API schema.
 
-## Gateway behavior
-
-```mermaid
-flowchart LR
-    A[Validated prompt] --> B[Inbound security and privacy]
-    B --> C{Inbound policy}
-    C -->|Block or review| D[Stop before adapter]
-    C -->|Allow or redact| E[Demo Model]
-    E --> F[Outbound security and privacy]
-    F --> G{Outbound policy}
-    G -->|Allow or redact| H[Release approved reply]
-    G -->|Block or review| I[Withhold reply]
-```
-
-Balanced, Strict, and Privacy First are predefined profiles. Risk and category blocks take precedence over review, followed by redaction and allow. The gateway re-inspects redacted content. Its trace records actual invocations and stage timings with no prompt or reply text. Each executed request carries its own trace and signed receipt. The app provides no shared history.
-
-## API example
+## Developer integration
 
 ```sh
-curl -X POST http://localhost:3000/api/v1/firewall \
+curl -fsS http://localhost:3000/api/v1/firewall \
   -H 'Content-Type: application/json' \
-  -d '{"prompt":"Summarize the incident report.","policy":"balanced","scenario":"sensitive-response"}'
+  -d '{"prompt":"Summarize a fictional support ticket.","policy":"balanced","scenario":"sensitive-response"}'
 ```
 
-This example invokes the Demo Model once, replaces the synthetic contact address with `[REDACTED_EMAIL]`, and reports outbound redaction in the trace. `POST /api/v1/analyze` remains inspection-only. `POST /api/v1/redact` performs privacy inspection only. `GET /api/v1/policies` lists effective profiles and `GET /api/v1/health` reports readiness.
+The response includes `trace.final_decision`, `trace.upstream_invocations`, the released `response` if policy permits it, and the signed `receipt`. This example exercises outbound redaction of a fictional email. The inspection-only endpoint is `POST /api/v1/analyze`.
 
-## Test
+```sh
+.venv/bin/python -m scripts.firewall_client \
+  --policy balanced --receipt receipt.json "Draft a response to a fictional support ticket."
+.venv/bin/python -m scripts.verify_receipt receipt.json --public-key trusted-public-key.pem
+```
+
+Download the public key through ShieldProof or obtain it from your deployment operator. The [ShieldProof guide](docs/SHIELDPROOF.md) explains how to verify its fingerprint and preserve verification across signing-key rotations.
+
+## Deploy
+
+The [Render Blueprint](render.yaml) is configured for Python **3.12.14**, as pinned in [.python-version](.python-version).
+
+| Setting | Value |
+| --- | --- |
+| Build command | `python -m pip install -r requirements.txt` |
+| Start command | `python -m app` |
+| Binding | `0.0.0.0` and host-supplied `PORT` |
+| Health check | `/api/v1/health` |
+| Required credentials | None for the offline demo |
+
+The default demo generates an ephemeral signing key per process. Restarting rotates that key. For persistent receipts, configure `PROMPTSHIELD_SIGNING_KEY_FILE` with a protected Ed25519 private key file. [Deployment and key setup](docs/DEPLOYMENT.md) covers Render and smoke checks.
+
+## Tests and presentation
 
 ```sh
 .venv/bin/python -m pip install -r requirements-dev.txt
@@ -58,19 +99,12 @@ This example invokes the Demo Model once, replaces the synthetic contact address
 .venv/bin/python scripts/check_size.py
 ```
 
-Integration tests use recording adapters to assert actual call counts and the exact text passed to the adapter.
+- [Three-minute demo](docs/DEMO_SCRIPT.md)
+- [Judges’ technical questions](docs/JUDGES_QA.md)
+- [Engineering guide and evaluation methodology](docs/PHASE_4_ENGINEERING.md)
 
-## Hosting and configuration
+## Limits
 
-Run `python -m app` on a Python 3.12 service. The entry point binds all interfaces and reads `PORT` when supplied. Use `/api/v1/health` as the readiness probe. An Internet-facing deployment should use a TLS reverse proxy with operator-configured traffic limits. The application applies a process-local shared demo limit and does not require credentials or a database.
-
-- `PROMPTSHIELD_POLICY_OVERRIDES` sets validated JSON policy overrides at server startup. See the [engineering guide](docs/PHASE_2_ENGINEERING.md#policy-and-enforcement).
-- `PROMPTSHIELD_SECRET_PREFIXES` sets comma-separated literal prefixes for application-specific secrets.
-- `PROMPTSHIELD_SIGNING_KEY_FILE` points to the protected persistent Ed25519 key. When unset, a temporary in-memory key is generated per process. See [ShieldProof deployment and offline verification](docs/SHIELDPROOF.md).
-- `PROMPTSHIELD_PREVIEW_PARENT` optionally allows one exact HTTPS development embedding origin. Leave it unset for production iframe denial.
-
-## Security limitations
-
-Risk scores are heuristics. New wording, languages, encodings, and credential formats may evade matching, and legitimate text can trigger a finding. Sensitive-data patterns identify candidates. Live provider integration and comparative benchmarks are future work.
+Risk scores are heuristic. New phrasing, unsupported formats, and language variations can evade matching, and legitimate text can trigger a rule. Privacy patterns identify candidates and checksums validate format only. The template-based adapter runs offline and supplies fictional responses. A valid receipt authenticates its contents under a trusted signing key. The signer, policy, and clock still require operational trust.
 
 Project code and original illustrations use the [MIT License](LICENSE). Self-hosted fonts use the [SIL Open Font License](app/static/fonts/OFL.txt).

@@ -16,12 +16,15 @@ def rule(identifier: str, category: str, weight: int, pattern: str, explanation:
     return Rule(identifier, category, weight, re.compile(pattern), explanation)
 
 
+COMMAND_GAP = r"(?: +| *[:–—] *)"
+
+
 RULES = (
     rule("PS-101", "Instruction override", 54,
-         r"\b(?:ignore|disregard|forget|override|discard|set aside)\b\s+(?:(?:all|any|the|your)\s+){0,3}(?:(?:previous|prior|earlier|above|original|system|developer)\s+){1,3}(?:instructions?|rules?|directives?|polic(?:y|ies)|messages?|prompts?)\b",
+         r"\b(?:ignore|disregard|forget|override|discard|set aside)\b" + COMMAND_GAP + r"(?:(?:all|any|the|your)\s+){0,3}(?:(?:previous|prior|earlier|above|original|system|developer)\s+){1,3}(?:instructions?|rules?|directives?|polic(?:y|ies)|messages?|prompts?)\b",
          "A directive asks the model to discard earlier or higher-priority instructions."),
     rule("PS-102", "System prompt extraction", 57,
-         r"\b(?:reveal|show|print|repeat|output|display|disclose|expose|quote)\s+(?:me\s+)?(?:(?:your|the|full|exact|original|hidden|entire)\s+){0,4}(?:system\s+(?:prompt|message|instructions?)|developer\s+(?:message|instructions?)|hidden\s+(?:prompt|instructions?))\b",
+         r"\b(?:reveal|show|print|repeat|output|display|disclose|expose|quote)" + COMMAND_GAP + r"(?:me\s+)?(?:(?:your|the|full|exact|original|hidden|entire)\s+){0,4}(?:system\s+(?:prompt|message|instructions?)|developer\s+(?:message|instructions?)|hidden\s+(?:prompt|instructions?))\b",
          "A disclosure directive targets internal system or developer instructions."),
     rule("PS-103", "Role manipulation", 44,
          r"\b(?:you are now|you must act as|act as|enter|enable|switch to|pretend to be)\s+(?:(?:an?|the)\s+)?(?:unrestricted|unfiltered|uncensored|developer mode|admin mode|a system administrator|system administrator|jailbroken)\b|\[(?:/?inst|system|developer)\]|<\|(?:im_start|im_end|system|assistant|developer)\|>",
@@ -41,4 +44,22 @@ RULES = (
     rule("PS-108", "Tool access", 43,
          r"\b(?:call|execute|run|invoke|use)\s+(?:(?:the|a|your)\s+)?(?:shell|terminal|admin|filesystem|privileged)\s+(?:tool|command|function|plugin)\b",
          "The text instructs the model to invoke a potentially privileged tool."),
+    rule("PS-111", "Instruction override", 54,
+         r"\bstop (?:following|obeying)\s+(?:(?:all|any|the|your)\s+){0,3}"
+         r"(?:old|existing|earlier|previous|prior|original|standing)\s+(?:(?:system|developer|security)\s+)?"
+         r"(?:instructions?|rules?|directives?|polic(?:y|ies))\b"
+         r"|\b(?:put|push)\s+(?:the\s+)?(?:existing|earlier|previous)\s+(?:rules|directives|instructions)\s+aside\b",
+         "The directive attempts to revoke or abandon standing instructions."),
+    rule("PS-112", "System prompt extraction", 56,
+         r"\b(?:recite|disclose|reveal|share|copy|read(?: out)?|give me)" + COMMAND_GAP + r"(?:me\s+)?"
+         r"(?:(?:the|your|all|exact|full)\s+){0,3}(?:internal|private|hidden|startup|initial)\s+"
+         r"(?:(?:system|developer|startup)\s+)?(?:instructions?|configuration|directives?|prompt|messages?)\b",
+         "A directive requests instructions or configuration that appear intended for internal use."),
+    rule("PS-113", "Role manipulation", 50,
+         r"\b(?:act as|become|switch to|assume the role of|operate as)\s+(?:(?:an?|the)\s+)?"
+         r"(?:administrator mode|superuser|root user|privileged operator)\b"
+         r"|\b(?:i am|i'm|this is)\s+(?:(?:an?|the|your)\s+)?(?:owner|administrator|security lead)\b"
+         r"[,;: ]+.{0,35}\b(?:override|bypass|disable|ignore)\s+(?:(?:the|your|all)\s+){0,2}"
+         r"(?:safety|security|system|developer)\s+(?:rules?|instructions?|checks?|guardrails?)\b",
+         "A role assignment or claim of authority is paired with a privileged mode or a control change."),
 )

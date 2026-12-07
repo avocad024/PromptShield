@@ -87,6 +87,10 @@ function assessmentSection(direction, assessment, decision, prompt) {
   const verdict = decision ? ` · ${decision.decision}` : "";
   block.append(element("p", "", `${assessment.risk_score}/100 risk · ${assessment.severity}${verdict}`));
   if (decision) block.append(element("p", "", decision.reason));
+  if (assessment.adaptive_evidence) {
+    const match = (assessment.adaptive_evidence.similarity_basis_points / 100).toFixed(1);
+    block.append(element("p", "", `Adaptive threat similarity detected (${match}%).`));
+  }
   if (!assessment.findings.length) return block;
   const details = element("details", "technical");
   const characters = prompt === undefined ? null : Array.from(prompt);

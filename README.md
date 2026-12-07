@@ -1,6 +1,6 @@
 # PromptShield
 
-**Protect. Prove. Measure.**
+**Protect. Prove. Measure. Adapt.**
 
 An AI application can pass untrusted text from support chats, documents, or tools straight to a language model. The model might interpret that text as instructions or return contact details that should stay private. PromptShield sits on both sides of the model call so developers can enforce a policy, see the evidence, and verify a signed record of what happened.
 
@@ -14,6 +14,7 @@ A support team can send a customer's message through the gateway, hold suspiciou
 | **Intelligent Firewall** | Enforce Balanced, Strict, or Privacy First policy before and after the model call. |
 | **Privacy Vault** | Inspect and redact common sensitive formats, including supported Indian PAN, Aadhaar, and UPI candidates. |
 | **ShieldProof** | Download an Ed25519-signed execution receipt and verify it with a trusted public key. |
+| **ShieldLearn** | Use approved text-pattern similarity to flag related unseen prompts for review. |
 | **Security Lab** | Enter custom text, compare two actual offline paths, and run a fixed held-out benchmark. |
 
 Targeted rules cover English, Hindi in Devanagari, Hinglish in Latin script, and mixed-script examples. Privacy findings are evaluated separately from threat intent. ShieldProof receipts contain sanitized execution metadata, including the actual invocation count and measured stage durations.
@@ -46,6 +47,12 @@ Ruleset `0.3.0` evaluated **60 held-out synthetic cases** on 7 December 2026 at 
 | Enforcement (6) | 6 expected decisions and adapter call counts |
 
 The earlier ruleset `0.2.0` detected 8 of 23 labeled threats on the same fixture. The new ruleset detected 18 of 23. The [measured result](docs/BENCHMARK_RESULTS.json) includes misses and language breakdowns. Run `.venv/bin/python -m scripts.run_benchmark` to reproduce the evaluation. The [engineering guide](docs/PHASE_4_ENGINEERING.md) describes labels, metrics, and limitations.
+
+## ShieldLearn evaluation
+
+A separate 12-case synthetic holdout detected 0 of 6 threats with empty memory and 5 of 6 after approving four distinct examples. Neither run flagged the six benign examples. Mean inspection time rose from 0.051 ms to 0.304 ms on the measured run. This evaluates related text patterns. The original Phase 4 benchmark above remains a fixed contextual baseline.
+
+Run `.venv/bin/python -m scripts.evaluate_shieldlearn` to reproduce the result in a temporary store. The [ShieldLearn guide](docs/ADAPTIVE_INTELLIGENCE.md) explains how to approve examples through the operator CLI, roll back a snapshot, and verify a receipt.
 
 ## Run locally
 

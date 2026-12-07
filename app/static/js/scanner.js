@@ -74,6 +74,10 @@ function renderResult(container, report, prompt, status, extended) {
   meter.setAttribute("aria-label", "Heuristic risk score");
   summary.append(score, decision, meter, element("p", "", report.explanation));
   container.replaceChildren(summary);
+  if (report.adaptive_evidence) {
+    const match = (report.adaptive_evidence.similarity_basis_points / 100).toFixed(1);
+    container.append(element("p", "status-line", `Adaptive threat similarity detected (${match}%). The scanner recommends review.`));
+  }
 
   if (report.findings.length) {
     const list = element("ul", "findings");

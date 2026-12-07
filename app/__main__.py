@@ -1,0 +1,8 @@
+"""Run the app locally or bind to the port provided by a hosting platform."""
+import os
+
+import uvicorn
+
+if __name__ == "__main__":
+    uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.getenv("PORT", "3000")),
+                access_log=False, proxy_headers=False, limit_concurrency=64)

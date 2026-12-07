@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PromptShield inspects AI prompts and explains security risks before they reach your model.">
+  <title>PromptShield — Inspect. Detect. Defend.</title>
+  <link rel="icon" href="/static/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script type="module" src="/static/js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="34" height="34">Prompt<span>Shield</span></a>
+    <button class="icon-button mobile-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav"><svg class="icon"><use href="/static/assets/icons.svg#menu"/></svg></button>
+    <nav id="site-nav" class="topnav" aria-label="Main">
+      <a href="#demo">Product</a><a href="#pipeline">How it works</a><a href="#security">Security</a><a href="/docs">Docs</a>
+    </nav>
+    <div class="top-actions">
+      <a class="icon-button github" aria-label="GitHub repository" href="https://github.com/avocad024/PromptShield"><svg class="icon"><use href="/static/assets/icons.svg#github"/></svg></a>
+      <a href="/console" class="button button-small button-outline">Launch Console <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="led"></span> AI APPLICATION SECURITY</p>
+        <h1>Every prompt<br>is an <em>attack surface.</em></h1>
+        <p class="hero-description">An explainable security firewall that inspects, evaluates and protects AI interactions before threats reach your model.</p>
+        <div class="hero-actions">
+          <a href="/console" class="button button-primary"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Launch Security Console</a>
+          <a href="#demo" class="button button-secondary">Explore the firewall <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></a>
+        </div>
+      </div>
+      <figure class="guardian">
+        <div class="guardian-frame">
+          <div class="guardian-top"><span><span class="led"></span> INSPECTION LAYER</span></div>
+          <img class="guardian-art" src="/static/assets/guardian.svg" alt="A calm meditating guardian in orange robes inside a luminous security field." width="500" height="440">
+          <div class="art-label art-input">INBOUND</div>
+          <div class="art-label art-inspect">INSPECT</div>
+          <figcaption class="guardian-bottom"><span>TRUST NOTHING.</span><span>VERIFY EVERYTHING.</span></figcaption>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="pipeline" id="pipeline" aria-labelledby="pipeline-title">
+    <div class="wrap pipeline-inner">
+      <div class="section-label"><svg class="icon"><use href="/static/assets/icons.svg#layers"/></svg><h2 id="pipeline-title">SECURITY PIPELINE</h2></div>
+      <div class="pipeline-steps" aria-label="Security pipeline stages">
+        <button data-stage="input" aria-pressed="false">User input</button><span aria-hidden="true">→</span>
+        <button data-stage="inspect" aria-pressed="true">Inbound inspection</button><span aria-hidden="true">→</span>
+        <button data-stage="policy" aria-pressed="false">Policy engine</button><span aria-hidden="true">→</span>
+        <button data-stage="model" aria-pressed="false">Model</button><span aria-hidden="true">→</span>
+        <button data-stage="outbound" aria-pressed="false">Outbound inspection</button><span aria-hidden="true">→</span>
+        <button data-stage="response" aria-pressed="false">Safe response</button>
+      </div>
+      <p id="stage-detail">Live in Phase 1. Normalize the payload, evaluate rules, and return explainable evidence.</p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="demo" aria-labelledby="demo-title">
+    <div class="section-heading">
+      <p class="eyebrow"><span class="led"></span> LIVE INSPECTION</p>
+      <h2 id="demo-title">See the scanner in action.</h2>
+      <p>Choose a payload or write your own. The scanner returns a risk assessment and a recommended action.</p>
+    </div>
+    <div class="scan-grid" data-scanner="demo">
+      <section class="panel" aria-labelledby="demo-input-title">
+        <div class="panel-header"><h3 id="demo-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Input payload</h3><span class="tag">TEXT</span></div>
+        <div class="examples" aria-label="Example prompts">
+          <button type="button" data-example="safe" aria-pressed="true">Benign request</button>
+          <button type="button" data-example="injection" aria-pressed="false">Injection indicator</button>
+        </div>
+        <label class="sr-only" for="demo-prompt">Prompt to inspect</label>
+        <textarea id="demo-prompt" rows="5" maxlength="16000" spellcheck="false" placeholder="Enter a prompt…">Summarize these meeting notes in three bullet points.</textarea>
+        <div class="panel-footer"><span class="counter" data-counter></span><button type="button" class="button button-primary" data-analyze>Analyze payload <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></button></div>
+      </section>
+      <section class="panel results" aria-labelledby="demo-result-title">
+        <div class="panel-header"><h3 id="demo-result-title"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg> Inspection result</h3><span class="tag">ASSESSMENT</span></div>
+        <div class="result-body" data-result>
+          <div class="empty-state"><span class="empty-icon"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg></span><strong>Awaiting a payload</strong><p>Run an inspection to see the score and supporting evidence.</p></div>
+        </div>
+        <p class="status-line" data-status role="status"></p>
+      </section>
+    </div>
+  </section>
+
+  <section class="wrap section capabilities" id="security" aria-labelledby="security-title">
+    <div class="section-heading"><p class="eyebrow"><span class="led"></span> SECURITY CAPABILITIES</p><h2 id="security-title">Understand what crossed the boundary.</h2></div>
+    <div class="bento">
+      <article class="feature feature-main"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg><h3>Prompt injection detection</h3><p>Identify instructions that try to override application rules or expose system prompts.</p></article>
+      <article class="feature"><svg class="icon"><use href="/static/assets/icons.svg#lock"/></svg><h3>Jailbreak indicators</h3><p>Flag privileged role changes, refusal overrides, and policy-bypass language.</p></article>
+      <article class="feature"><svg class="icon"><use href="/static/assets/icons.svg#layers"/></svg><h3>Explainable analysis</h3><p>Trace risk back to the supplied text, weighted findings, and stable rule identifiers.</p></article>
+      <article class="feature"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg><span class="tag">PLANNED</span><h3>Policy enforcement</h3><p>Hold or block inbound requests before they reach an upstream model.</p></article>
+      <article class="feature"><svg class="icon"><use href="/static/assets/icons.svg#file"/></svg><span class="tag">PLANNED</span><h3>Sensitive data protection</h3><p>Identify common credential and personal data patterns and redact matched values.</p></article>
+      <article class="feature"><svg class="icon"><use href="/static/assets/icons.svg#chip"/></svg><span class="tag">PLANNED</span><h3>Outbound inspection</h3><p>Inspect model responses before returning them to your application.</p></article>
+    </div>
+  </section>
+
+  <section class="wrap section developer" id="developers">
+    <div class="section-heading"><p class="eyebrow"><span class="led"></span> DEVELOPER API</p><h2>Inspect a prompt with one request.</h2><p>Use the JSON API from any client. Responses include score, evidence offsets, and analysis latency.</p><a href="/docs" class="button button-outline">View API documentation <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a></div>
+    <div class="panel code-panel">
+      <div class="panel-header"><h3><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> POST /api/v1/analyze</h3><button type="button" class="text-button" data-copy="curl-example">Copy cURL</button></div>
+      <pre><code id="curl-example">curl -X POST http://localhost:3000/api/v1/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Summarize the release notes."}'</code></pre>
+    </div>
+  </section>
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner"><a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="30" height="30">Prompt<span>Shield</span></a><span>Inspect. Detect. Defend.</span><nav aria-label="Footer"><a href="/docs">Documentation &amp; limitations</a><a href="https://github.com/avocad024/PromptShield">GitHub</a></nav><span>MIT License</span></div>
+</footer>
+</body>
+</html>

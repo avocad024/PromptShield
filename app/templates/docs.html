@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Developer API — PromptShield</title>
+  <link rel="icon" href="/static/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script type="module" src="/static/js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="wrap topbar-inner"><a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="34" height="34">Prompt<span>Shield</span></a><div class="top-actions"><a class="button button-outline button-small" href="/console">Launch Console</a></div></div></header>
+<main id="main" class="wrap section docs">
+  <div class="section-heading"><p class="eyebrow"><span class="led"></span> DEVELOPER REFERENCE</p><h1>PromptShield API</h1><p>Inspect a prompt with the Phase 1 ruleset and retrieve structured findings.</p><a class="button button-outline" href="/openapi.json">OpenAPI schema <svg class="icon"><use href="/static/assets/icons.svg#external"/></svg></a></div>
+  <h2>Scanner endpoints</h2>
+  <dl><dt>GET /api/v1/health</dt><dd>Returns service status, scanner mode, and ruleset version.</dd><dt>POST /api/v1/analyze</dt><dd>Accepts one JSON string field, <code>prompt</code>, with 1–8,000 Unicode code points and at least one non-whitespace character. Results are recommendations. Evidence spans use zero-based Unicode code-point offsets.</dd></dl>
+  <div class="panel code-panel"><div class="panel-header"><h3>cURL</h3><button type="button" class="text-button" data-copy="docs-curl">Copy</button></div><pre><code id="docs-curl">curl -X POST http://localhost:3000/api/v1/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Summarize the release notes."}'</code></pre></div>
+  <div class="panel code-panel"><div class="panel-header"><h3>Python</h3><button type="button" class="text-button" data-copy="docs-python">Copy</button></div><pre><code id="docs-python">import json
+from urllib.request import Request, urlopen
+
+request = Request(
+    "http://localhost:3000/api/v1/analyze",
+    data=json.dumps({"prompt": "Summarize the release notes."}).encode(),
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+with urlopen(request, timeout=5) as response:
+    print(json.load(response))</code></pre></div>
+  <div class="panel code-panel"><div class="panel-header"><h3>JavaScript <span class="tag">SAME ORIGIN</span></h3><button type="button" class="text-button" data-copy="docs-js">Copy</button></div><pre><code id="docs-js">const response = await fetch("/api/v1/analyze", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ prompt: "Summarize the release notes." }),
+});
+const result = await response.json();
+if (!response.ok) throw new Error(result.error.message);
+console.log(result.recommendation, result.findings);</code></pre></div>
+  <h2>Errors</h2><p>Invalid payloads return 422, unsupported media types return 415, and oversized bodies return 413. A failed inspection returns 500. Error bodies contain a request ID and a structured error code and message.</p>
+  <h2 id="limitations">Security limitations</h2><p>The scanner uses deterministic patterns and contextual heuristics. It can miss novel wording, languages, or encodings and can flag legitimate instructions. Its score measures rule signals. Interpret findings in the context of your application. Phase 1 provides analysis only. Upstream enforcement, privacy redaction, and outbound response inspection are subsequent phases.</p>
+</main>
+</body>
+</html>

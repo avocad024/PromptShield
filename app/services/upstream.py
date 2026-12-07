@@ -14,4 +14,4 @@ class DemoModel:
             raise RuntimeError("Demo Model simulated a provider failure.")
         if scenario is DemoScenario.SENSITIVE_RESPONSE:
             return "The synthetic incident report lists demo-contact@example.test as the reply address."
-        return "Demo Model received the approved request. Suggested next steps: review the key points and assign owners."
+        return "Demo Model received the request. Suggested next steps: review the key points and assign owners."

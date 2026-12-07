@@ -1,12 +1,14 @@
 import { copyText, initScanner } from "./scanner.js";
 import { initGateway, initVault } from "./gateway.js";
 import { initShieldProof } from "./shieldproof.js";
+import { initLab } from "./lab.js";
 
 document.querySelectorAll("[data-scanner]").forEach(initScanner);
 const shieldProof = document.querySelector("[data-shieldproof]");
 const openReceipt = shieldProof ? initShieldProof(shieldProof) : null;
 document.querySelectorAll("[data-gateway]").forEach((root) => initGateway(root, openReceipt));
 document.querySelectorAll("[data-vault]").forEach(initVault);
+document.querySelectorAll("[data-lab]").forEach((root) => initLab(root, openReceipt));
 
 const mobileToggle = document.querySelector(".mobile-toggle");
 const menu = document.querySelector(".topnav");

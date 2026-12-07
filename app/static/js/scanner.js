@@ -41,7 +41,7 @@ function button(label, handler) {
   return node;
 }
 
-export function highlightedPrompt(prompt, findings) {
+function highlightedPrompt(prompt, findings) {
   const text = Array.from(prompt);
   const block = element("pre", "marked-prompt");
   const spans = [];

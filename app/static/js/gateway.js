@@ -77,7 +77,7 @@ export function workspace(root, name, endpoint, buildRequest, render) {
   return { form, input, result, status, update };
 }
 
-function assessmentSection(direction, assessment, decision) {
+function assessmentSection(direction, assessment, decision, prompt) {
   const block = element("section");
   block.append(element("h3", "", direction));
   if (!assessment) {
@@ -87,17 +87,43 @@ function assessmentSection(direction, assessment, decision) {
   const verdict = decision ? ` · ${decision.decision}` : "";
   block.append(element("p", "", `${assessment.risk_score}/100 risk · ${assessment.severity}${verdict}`));
   if (decision) block.append(element("p", "", decision.reason));
-  const names = assessment.findings.map(({ category, rule_id }) => `${category} (${rule_id})`);
-  if (names.length) block.append(element("p", "", names.join(" · ")));
+  if (!assessment.findings.length) return block;
+  const details = element("details", "technical");
+  const characters = prompt === undefined ? null : Array.from(prompt);
+  details.append(element("summary", "", `${assessment.findings.length} contextual findings`));
+  const findings = element("ul", "findings");
+  for (const finding of assessment.findings) {
+    const item = element("li", "finding");
+    item.append(element("strong", "", `${finding.category} · ${finding.rule_id}`),
+      element("p", "", finding.explanation));
+    if (characters) {
+      const includesPrivateValue = assessment.privacy_findings.some(({ start, end }) => (
+        start < finding.end && finding.start < end
+      ));
+      const excerpt = includesPrivateValue ? "[Sensitive excerpt withheld]"
+        : characters.slice(finding.start, Math.min(finding.end, finding.start + 180)).join("");
+      item.append(element("pre", "gateway-evidence", excerpt));
+    }
+    findings.append(item);
+  }
+  details.append(findings);
+  block.append(details);
   return block;
 }
 
-function renderGateway(result, { response, trace, receipt }, status, openReceipt) {
+const DECISION_GUIDANCE = {
+  ALLOW: "The reply was released. Continue monitoring rules and privacy coverage.",
+  REVIEW: "Review the evidence and the selected policy before retrying.",
+  REDACT: "Review the redaction categories before using the sanitized content.",
+  BLOCK: "Review the triggered rule or execution error before rephrasing and retrying.",
+};
+
+export function renderGateway(result, { response, trace, receipt }, status, openReceipt, prompt, expandStages = true) {
   const verdict = element("div", "gateway-verdict");
   verdict.dataset.state = trace.final_decision;
   verdict.append(element("strong", "", trace.final_decision),
     element("p", "", `Demo Model · ${trace.upstream_invocations} invocation${trace.upstream_invocations === 1 ? "" : "s"} · ${trace.upstream_status}`));
-  result.replaceChildren(verdict, assessmentSection("Inbound assessment", trace.inbound_assessment, trace.inbound_decision));
+  result.replaceChildren(verdict, assessmentSection("Inbound assessment", trace.inbound_assessment, trace.inbound_decision, prompt));
   if (trace.outbound_assessment) {
     result.append(assessmentSection("Outbound assessment", trace.outbound_assessment, trace.outbound_decision));
   } else {
@@ -107,14 +133,14 @@ function renderGateway(result, { response, trace, receipt }, status, openReceipt
   const privacy = element("section");
   privacy.append(element("h3", "", "Redaction summary"),
     element("p", "", `Inbound: ${categories(trace.inbound_redactions)} · Outbound: ${categories(trace.outbound_redactions)}`));
-  result.append(privacy);
+  result.append(privacy, element("p", "", DECISION_GUIDANCE[trace.final_decision]));
   if (response !== null) {
     const outgoing = element("section");
     outgoing.append(element("h3", "", "Released response"), element("pre", "gateway-output", response));
     result.append(outgoing);
   }
   const execution = element("details", "technical");
-  execution.open = true;
+  execution.open = expandStages;
   const stages = element("ol", "gateway-stages");
   for (const stage of trace.stages) {
     const item = element("li");
@@ -156,7 +182,7 @@ function renderGateway(result, { response, trace, receipt }, status, openReceipt
 export function initGateway(root, openReceipt) {
   const { form, input, update } = workspace(root, "gateway", "/api/v1/firewall",
     (prompt, fields) => ({ prompt, policy: fields.policy.value, scenario: fields.scenario.value }),
-    (panel, body, status) => renderGateway(panel, body, status, openReceipt));
+    (panel, body, status, prompt) => renderGateway(panel, body, status, openReceipt, prompt));
   for (const button of root.querySelectorAll("[data-gateway-example]")) {
     button.addEventListener("click", () => {
       const example = examples[button.dataset.gatewayExample];

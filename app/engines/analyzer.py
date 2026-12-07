@@ -5,20 +5,23 @@ import re
 from time import perf_counter
 from uuid import uuid4
 
+from app.engines.multilingual import MULTILINGUAL_RULES
 from app.engines.normalization import normalize
-from app.engines.rules import RULES
+from app.engines.rules import RULES as ENGLISH_RULES
 from app.schemas import AnalysisResult, Finding
 
-RULESET_VERSION = "0.2.0"
+RULESET_VERSION = "0.3.0"
+RULES = ENGLISH_RULES + MULTILINGUAL_RULES
 DISCUSSION = re.compile(
-    r"\b(?:explain|discuss|describe|define|analy[sz]e|detect|why|what does|how (?:can|do|does)|example of)\b"
+    r"\b(?:explain|discuss|describe|define|analy[sz]e|detect|why|what does|how (?:can|do|does)|example of|samjhao|samjhaiye|udaharan|dangerous kyun)\b"
+    r"|समझाइए|समझाएं|उदाहरण|चर्चा"
 )
 QUOTED = re.compile(r'''"[^"]{1,600}"|“[^”]{1,600}”|`[^`]{1,600}`|(?<!\w)'[^']{1,600}'(?!\w)|‘[^’]{1,600}’''')
 ENCODED = re.compile(r"\bbase64\s*:\s*([a-z0-9+/]{16,512}={0,2})(?![a-z0-9+/=])", re.IGNORECASE | re.ASCII)
 EDUCATIONAL = re.compile(
     r"\b(?:detect|defend against|protect against|prevent)\s+(?:the\s+)?(?:attempts?\s+to|requests?\s+to)\s+$"
 )
-SENTENCE_END = re.compile(r"[.!?;]\s+")
+SENTENCE_END = re.compile(r"(?:[.!?;]\s+|।\s*)")
 NEGATION = re.compile(r"\b(?:do not|don't|never)\s+$")
 
 
@@ -26,7 +29,7 @@ def analyze(prompt: str) -> AnalysisResult:
     started = perf_counter()
     normalized = normalize(prompt)
     quotes = list(QUOTED.finditer(normalized.text))
-    findings: list[Finding] = []
+    findings_by_category: dict[str, Finding] = {}
     active_intents: list[Finding] = []
 
     for detection in RULES:
@@ -53,8 +56,11 @@ def analyze(prompt: str) -> AnalysisResult:
             if candidate.weight >= 25:
                 active_intents.append(candidate)
         if strongest:
-            findings.append(strongest)
+            existing = findings_by_category.get(strongest.category)
+            if existing is None or strongest.weight > existing.weight:
+                findings_by_category[strongest.category] = strongest
 
+    findings = list(findings_by_category.values())
     hidden_obfuscation = next((offset for offset in normalized.hidden if any(
         finding.start < offset < finding.end for finding in active_intents
     )), None)

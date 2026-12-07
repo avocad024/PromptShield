@@ -21,6 +21,9 @@ export function initShieldProof(root) {
   const mode = root.querySelector("[data-key-mode]");
   const fingerprint = root.querySelector("[data-key-fingerprint]");
   const keyButton = root.querySelector("[data-key-download]");
+  const tamper = root.querySelector("[data-receipt-tamper]");
+  const restore = root.querySelector("[data-receipt-restore]");
+  let original = null;
 
   function render(title, detail, state) {
     verdict.dataset.state = state;
@@ -33,6 +36,20 @@ export function initShieldProof(root) {
   }
 
   input.addEventListener("input", reset);
+  tamper.addEventListener("click", () => {
+    if (original === null) return;
+    const modified = JSON.parse(original);
+    modified.payload.final_decision = modified.payload.final_decision === "BLOCK" ? "ALLOW" : "BLOCK";
+    input.value = JSON.stringify(modified, null, 2);
+    reset();
+    feedback.textContent = "Final decision changed in the copy. Verify it again to test the signature.";
+  });
+  restore.addEventListener("click", () => {
+    if (original === null) return;
+    input.value = original;
+    reset();
+    feedback.textContent = "Verified original restored.";
+  });
   file.addEventListener("change", async () => {
     const selected = file.files[0];
     file.value = "";
@@ -72,6 +89,9 @@ export function initShieldProof(root) {
       if (!response.ok) {
         render("Could not verify", result.error?.message ?? "Verification failed.", "BLOCK");
       } else if (result.valid) {
+        original = raw;
+        tamper.disabled = false;
+        restore.disabled = false;
         render("Signature verified", `Receipt ${result.receipt_id} matches this deployment’s public key.`, "ALLOW");
       } else if (result.status === "key_mismatch") {
         render("Signing key mismatch", "Use the trusted public key for the original deployment or signing session.", "REVIEW");

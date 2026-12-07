@@ -30,6 +30,12 @@ class Finding(BaseModel):
     weight: int
 
 
+class AdaptiveEvidence(BaseModel):
+    finding_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    similarity_basis_points: int = Field(ge=0, le=10_000)
+    baseline_risk_score: int = Field(ge=0, lt=25)
+
+
 class AnalysisResult(BaseModel):
     request_id: str
     risk_score: int = Field(ge=0, le=100)
@@ -40,3 +46,6 @@ class AnalysisResult(BaseModel):
     latency_ms: float = Field(ge=0)
     ruleset_version: str
     enforced: Literal[False] = False
+    adaptive_version: str | None = None
+    adaptive_evidence: AdaptiveEvidence | None = None
+    adaptive_unavailable: bool = False

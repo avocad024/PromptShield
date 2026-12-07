@@ -24,6 +24,8 @@ from app.schemas import AnalysisRequest, AnalysisResult
 from app.services.benchmark import run_benchmark
 from app.services.firewall import Firewall
 from app.services.lab import LabComparison, LabRequest, SecurityLab
+from app.services.learning_store import LearningStore
+from app.services.shieldlearn import ShieldLearn
 from app.services.shieldproof import ReceiptSigner, parse_receipt, verify_receipt
 from app.services.upstream import DemoModel
 
@@ -136,8 +138,9 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 secret_prefixes = os.getenv("PROMPTSHIELD_SECRET_PREFIXES", "")
 privacy_engine = PrivacyEngine(tuple(secret_prefixes.split(",")) if secret_prefixes else ())
 policies, policy_version = load_policies(os.getenv("PROMPTSHIELD_POLICY_OVERRIDES", ""))
-firewall_service = Firewall(DemoModel(), privacy_engine, policies=policies, policy_version=policy_version)
-security_lab = SecurityLab(privacy_engine, policies, policy_version)
+learning = ShieldLearn(LearningStore(Path(os.getenv("PROMPTSHIELD_LEARNING_DIR", ".shieldlearn"))), privacy_engine)
+firewall_service = Firewall(DemoModel(), privacy_engine, policies=policies, policy_version=policy_version, learning=learning)
+security_lab = SecurityLab(privacy_engine, policies, policy_version, learning=learning)
 receipt_signer = ReceiptSigner.configure(os.getenv("PROMPTSHIELD_SIGNING_KEY_FILE"))
 
 
@@ -169,7 +172,7 @@ def health() -> dict[str, str]:
 @app.post("/api/v1/analyze", response_model=AnalysisResult)
 def analyze_prompt(payload: AnalysisRequest) -> AnalysisResult | JSONResponse:
     try:
-        return analyze(payload.prompt)
+        return learning.capture().inspect(payload.prompt, collect=True, baseline_analyzer=analyze)
     except Exception:
         return failure(500, "inspection_failed", "Prompt inspection could not complete.")
 

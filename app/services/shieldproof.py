@@ -14,10 +14,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from app.firewall_schemas import FirewallResult, InspectionSummary
 from app.receipt_schemas import (
     ALGORITHM, MAX_RECEIPT_BYTES, SCHEMA_VERSION, KeyMode, PublicKeyInfo, ReceiptAssessment,
-    ReceiptPayload, ShieldProofReceipt, VerificationResult,
+    ReceiptPayload, ReceiptPayloadV2, ShieldProofReceipt, VerificationResult,
 )
 
-DOMAIN = b"PromptShield ShieldProof receipt v1\n"
+DOMAIN = "PromptShield ShieldProof receipt v"
 MAX_KEY_BYTES = 4096
 
 
@@ -25,7 +25,7 @@ def canonical_bytes(payload: ReceiptPayload) -> bytes:
     """Canonical UTF-8 JSON with a product-specific domain prefix."""
     encoded = json.dumps(payload.model_dump(mode="json"), sort_keys=True, separators=(",", ":"),
                          ensure_ascii=False, allow_nan=False)
-    return DOMAIN + encoded.encode("utf-8")
+    return f"{DOMAIN}{payload.schema_version}\n".encode("ascii") + encoded.encode("utf-8")
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -154,5 +154,14 @@ class ReceiptSigner:
             signing_algorithm=info.signing_algorithm, signing_key_id=info.signing_key_id,
             public_key_fingerprint=info.public_key_fingerprint, key_mode=info.key_mode,
         )
+        if trace.adaptive_version not in (None, "sl-0"):
+            inbound = trace.inbound_assessment
+            outbound = trace.outbound_assessment
+            payload = ReceiptPayloadV2.model_validate({
+                **payload.model_dump(mode="json"), "schema_version": "2", "adaptive_version": trace.adaptive_version,
+                "inbound_adaptive_evidence": inbound.adaptive_evidence.model_dump() if inbound and inbound.adaptive_evidence else None,
+                "outbound_adaptive_evidence": outbound.adaptive_evidence.model_dump() if outbound and outbound.adaptive_evidence else None,
+                "adaptive_unavailable": bool((inbound and inbound.adaptive_unavailable) or (outbound and outbound.adaptive_unavailable)),
+            })
         signature = self._private_key.sign(canonical_bytes(payload))
         return ShieldProofReceipt(payload=payload, signature=_encode_signature(signature))

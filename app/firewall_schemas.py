@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas import AnalysisRequest, Finding
+from app.schemas import AdaptiveEvidence, AnalysisRequest, Finding
 
 
 class Decision(StrEnum):
@@ -49,6 +49,8 @@ class InspectionSummary(BaseModel):
     severity: Literal["LOW", "MODERATE", "HIGH", "CRITICAL"]
     findings: list[Finding]
     privacy_findings: list[PrivacyFinding]
+    adaptive_evidence: AdaptiveEvidence | None = None
+    adaptive_unavailable: bool = False
 
 
 class PolicyDecision(BaseModel):
@@ -73,6 +75,7 @@ class ExecutionTrace(BaseModel):
     ruleset_version: str
     policy_id: Profile
     policy_version: str
+    adaptive_version: str | None = None
     inbound_assessment: InspectionSummary | None = None
     inbound_decision: PolicyDecision | None = None
     upstream_invocations: int = Field(default=0, ge=0, le=1)

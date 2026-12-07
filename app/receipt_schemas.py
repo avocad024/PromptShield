@@ -122,8 +122,22 @@ class ReceiptPayload(ReceiptModel):
         return self
 
 
+class ReceiptAdaptiveEvidence(ReceiptModel):
+    finding_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    similarity_basis_points: int = Field(ge=0, le=10_000)
+    baseline_risk_score: int = Field(ge=0, lt=25)
+
+
+class ReceiptPayloadV2(ReceiptPayload):
+    schema_version: Literal["2"]
+    adaptive_version: str = Field(pattern=r"^sl-[1-9][0-9]{0,18}$")
+    inbound_adaptive_evidence: ReceiptAdaptiveEvidence | None
+    outbound_adaptive_evidence: ReceiptAdaptiveEvidence | None
+    adaptive_unavailable: bool
+
+
 class ShieldProofReceipt(ReceiptModel):
-    payload: ReceiptPayload
+    payload: ReceiptPayload | ReceiptPayloadV2 = Field(discriminator="schema_version")
     signature: str = Field(pattern=r"^[A-Za-z0-9_-]{86}$")
 
 

@@ -9,6 +9,7 @@ from app.firewall_schemas import DemoScenario, FirewallRequest, FirewallResult, 
 from app.receipt_schemas import SignedFirewallResult
 from app.schemas import AnalysisRequest
 from app.services.firewall import Firewall
+from app.services.shieldlearn import ShieldLearn
 from app.services.upstream import DemoModel
 
 LabScenario = Literal["support", "disclosure", "sharing", "override"]
@@ -40,10 +41,10 @@ class LabComparison(BaseModel):
 
 
 class SecurityLab:
-    def __init__(self, privacy: PrivacyEngine, policies, policy_version: str):
+    def __init__(self, privacy: PrivacyEngine, policies, policy_version: str, *, learning: ShieldLearn | None = None):
         self._model = DemoModel()
         self._privacy = privacy
-        self._firewall = Firewall(self._model, privacy, policies=policies, policy_version=policy_version)
+        self._firewall = Firewall(self._model, privacy, policies=policies, policy_version=policy_version, learning=learning)
 
     def _categories(self, text: str) -> list[str]:
         return sorted({finding.category for finding in self._privacy.inspect(text).findings})

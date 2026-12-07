@@ -20,6 +20,7 @@ Render supplies `PORT`. A local run can set it with `PORT=3300 python -m app`. T
 - `PORT` selects the HTTP port, with 3000 as the local default.
 - `PROMPTSHIELD_SIGNING_KEY_FILE` selects a protected, persistent private key file. Unset uses an ephemeral key per process. Invalid configuration stops startup.
 - `PROMPTSHIELD_POLICY_OVERRIDES` optionally sets valid startup policy thresholds and blocked privacy categories. Security Lab's fixed benchmark always uses the published default Balanced policy.
+- `PROMPTSHIELD_LEARNING_DIR` selects a private ShieldLearn state directory. Use a protected persistent volume to retain approved snapshots across replacements. See [ShieldLearn](ADAPTIVE_INTELLIGENCE.md#operator-workflow).
 - `PROMPTSHIELD_SECRET_PREFIXES` optionally identifies additional application-specific secret prefixes.
 - `PROMPTSHIELD_PREVIEW_PARENT` enables one exact development embedding origin when specified. Leave it unset for production iframe protection.
 

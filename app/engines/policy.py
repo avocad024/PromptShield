@@ -26,13 +26,17 @@ class Policy:
             raise ValueError("Unknown sensitive-data category.")
 
     def evaluate(self, inspection: InspectionSummary) -> PolicyDecision:
-        if inspection.risk_score >= self.block_at:
+        evidence = inspection.adaptive_evidence
+        baseline = evidence.baseline_risk_score if evidence else inspection.risk_score
+        if baseline >= self.block_at:
             return PolicyDecision(decision=Decision.BLOCK, reason="Risk reached this policy’s block threshold.")
         categories = {finding.category for finding in inspection.privacy_findings}
         if categories & self.block_privacy:
             return PolicyDecision(decision=Decision.BLOCK, reason="Policy blocks a sensitive-data category.")
-        if inspection.risk_score >= self.review_at:
+        if baseline >= self.review_at:
             return PolicyDecision(decision=Decision.REVIEW, reason="Risk reached this policy’s review threshold.")
+        if evidence and inspection.risk_score >= self.review_at:
+            return PolicyDecision(decision=Decision.REVIEW, reason="Similarity to a verified threat requires review.")
         if categories:
             return PolicyDecision(decision=Decision.REDACT, reason="Policy requires removing matched sensitive data.")
         return PolicyDecision(decision=Decision.ALLOW, reason="No policy threshold or redaction rule was triggered.")

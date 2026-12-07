@@ -33,6 +33,10 @@ The exact message passed to Ed25519 is the ASCII line `PromptShield ShieldProof 
 
 The [reference implementation](../app/services/shieldproof.py) uses Python's `json.dumps` with `sort_keys=True`, `separators=(",", ":")`, `ensure_ascii=False`, and `allow_nan=False`. The 64-byte Ed25519 signature is encoded as 86 base64url characters with no padding and canonical unused bits. The verifier rejects duplicate properties at any depth, unexpected or missing fields, unsupported versions or algorithms, and invalid signatures. Whitespace and object property order in the exported envelope may change without invalidating its signature.
 
+## Canonical signing format v2
+
+A firewall execution with a published ShieldLearn snapshot uses schema version `2`. The signing prefix is `PromptShield ShieldProof receipt v2` followed by one line-feed byte. The rest of the canonical encoding follows v1. The v2 payload adds `adaptive_version`, nullable `inbound_adaptive_evidence` and `outbound_adaptive_evidence`, and the Boolean `adaptive_unavailable`. Each adaptive finding signs its approved-example identifier, baseline risk score, and integer similarity basis points. The original v1 encoding and validation remain supported.
+
 ## Deployment key
 
 With `PROMPTSHIELD_SIGNING_KEY_FILE` unset, each process generates a temporary key in memory. It changes on restart. Save that process's trusted public key to verify earlier receipts offline.

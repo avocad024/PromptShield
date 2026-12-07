@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security Console — PromptShield</title>
+  <link rel="icon" href="/static/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script type="module" src="/static/js/site.js"></script>
+</head>
+<body class="console-page">
+<a class="skip" href="#main">Skip to scanner</a>
+<div class="console-shell">
+  <aside class="sidebar" id="console-nav" aria-label="Console navigation">
+    <a href="/" class="brand"><img src="/static/assets/mark.svg" alt="" width="34" height="34">Prompt<span>Shield</span></a>
+    <nav aria-label="Workspace" class="side-nav">
+      <p class="side-label">WORKSPACE</p>
+      <a href="/console#overview"><svg class="icon"><use href="/static/assets/icons.svg#grid"/></svg> Overview</a>
+      <a href="/console#scanner" class="active" aria-current="page"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg> Prompt Scanner</a>
+      <a href="/docs"><svg class="icon"><use href="/static/assets/icons.svg#code"/></svg> Developer API</a>
+      <details class="roadmap"><summary>Planned modules</summary><ul>
+        <li>Firewall Gateway</li><li>Privacy Vault</li><li>Attack Replay</li><li>Red Team Arena</li><li>Document Shield</li><li>Policy Engine</li><li>Settings</li>
+      </ul></details>
+    </nav>
+    <div class="sidebar-end"><img src="/static/assets/guardian.svg" alt="" width="158" height="139"><p>TRUST NOTHING.<br><strong>VERIFY EVERYTHING.</strong></p></div>
+  </aside>
+  <div class="console-workspace">
+    <header class="console-bar">
+      <div class="crumb"><button type="button" class="icon-button sidebar-toggle" aria-label="Toggle console sidebar" aria-controls="console-nav" aria-expanded="true"><svg class="icon"><use href="/static/assets/icons.svg#menu"/></svg></button><a href="/">PromptShield</a><span aria-hidden="true">/</span><strong>Security Console</strong></div>
+      <span class="health" data-health role="status"><span class="led"></span><span data-health-text>Checking backend…</span></span>
+    </header>
+    <main id="main" class="console-main">
+      <section class="console-intro" id="overview">
+        <p class="eyebrow"><span class="led"></span> INSPECTION WORKSPACE</p>
+        <h1>Prompt Scanner<span>.</span></h1>
+        <p>Inspect a payload for prompt injection, jailbreak indicators, and attempts to extract internal data. Review the evidence behind every recommendation.</p>
+        <div class="console-meta"><span class="tag">SCAN ONLY</span><span class="tag">LOCAL RULESET <span data-version>—</span></span></div>
+      </section>
+      <div id="scanner" class="scan-grid" data-scanner="console">
+        <section class="panel" aria-labelledby="console-input-title">
+          <div class="panel-header"><h2 id="console-input-title"><svg class="icon"><use href="/static/assets/icons.svg#terminal"/></svg> Payload editor</h2>
+            <div class="panel-tools"><button type="button" class="text-button" data-paste>Paste</button><button type="button" class="text-button" data-clear>Clear</button></div>
+          </div>
+          <div class="examples" aria-label="Example prompts">
+            <button type="button" data-example="safe" aria-pressed="false">Benign</button>
+            <button type="button" data-example="injection" aria-pressed="false">Injection</button>
+            <button type="button" data-example="jailbreak" aria-pressed="false">Jailbreak</button>
+            <button type="button" data-example="education" aria-pressed="false">Educational</button>
+          </div>
+          <div class="editor"><div class="gutter" data-lines aria-hidden="true">1</div><label for="console-prompt" class="sr-only">Prompt to inspect</label><textarea id="console-prompt" rows="12" maxlength="16000" spellcheck="false" wrap="soft" placeholder="Enter or paste a prompt here…" aria-describedby="editor-help"></textarea></div>
+          <div class="panel-footer"><div class="editor-meta"><span data-counter class="counter"></span><span id="editor-help"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>↵</kbd></span></div><button type="button" class="button button-primary" data-analyze>Analyze payload <svg class="icon"><use href="/static/assets/icons.svg#arrow"/></svg></button></div>
+          <p class="status-line input-status" data-input-status role="status"></p>
+        </section>
+        <section class="panel results" aria-labelledby="console-result-title">
+          <div class="panel-header"><h2 id="console-result-title"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg> Inspection report</h2><span class="tag">HEURISTIC</span></div>
+          <div class="result-body" data-result><div class="empty-state"><span class="empty-icon"><svg class="icon"><use href="/static/assets/icons.svg#scan"/></svg></span><strong>Awaiting inspection</strong><p>Enter a prompt to see matched rules, risk, and the recommended response.</p></div></div>
+          <p class="status-line" data-status role="status"></p>
+        </section>
+      </div>
+      <div class="console-note"><svg class="icon"><use href="/static/assets/icons.svg#shield"/></svg><p>The score is a heuristic assessment. This workspace never forwards a prompt to a model or enforces the recommended action. <a href="/docs#limitations">Security limitations <span aria-hidden="true">↗</span></a></p></div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
